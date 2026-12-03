@@ -9,13 +9,13 @@
 材料在 GitHub yuanyujie1993/jiuwenswarm 的 handoff/issue-pr-guide 分支：README.md（本手册）、manifest.json、bugs/<ID>/、images/。
 先取材料：git clone -b handoff/issue-pr-guide --single-branch https://github.com/yuanyujie1993/jiuwenswarm.git jiuwenswarm-handoff，然后完整阅读其中的 README.md。
 
-1. 开始前向 yuanyujie1993 确认两件事，确认不了就停下来问：Issue 和 PR 提在 GitCode 还是 GitHub；只用 yuanyujie1993 本人的凭据。
+1. 提交到 GitHub 上游 openJiuwen-ai/jiuwenswarm（不提 GitCode）。只用 yuanyujie1993 本人的 GitHub 凭据：gh auth status 必须显示 yuanyujie1993，否则停下来问。
 2. 不要 rebase，不要修改修复代码。每个修复分支已经是基于 develop 的单个 commit，并已验证可以无冲突合入当前上游 develop。
-3. 按 manifest.json 的顺序，每个问题提一个 Issue（共 21 个），标题和正文取 bugs/<ID>/issue-title.txt 和 issue.md。
-4. 每个分支提一个 PR（共 19 个），目标分支为上游 develop，标题和正文取 manifest 中 pr_dir 目录下的 pr-title.txt 和 pr.md，把 Fixes # 后的占位替换成对应的 Issue 编号。
+3. 按 manifest.json 的顺序，每个问题提一个 Issue（共 21 个），标题取 bugs/<ID>/issue-title.txt，正文用整个 bugs/<ID>/issue.md，加 bug 标签。
+4. 每个分支提一个 PR（共 19 个），从 yuanyujie1993:<branch> 提到 openJiuwen-ai/jiuwenswarm 的 develop，标题和正文取 manifest 中 pr_dir 目录下的 pr-title.txt 和 pr.md，把 Fixes # 后的占位替换成对应的 Issue 编号。
    N5-01、N5-02、N5-04 共用一个 PR（分支 fix/N5-proxy-route-lifecycle，bugs/N5-proxy/），正文里的 Issue 编号 1/2/3 依次对应 N5-01、N5-02、N5-04。
 5. Issue 和 PR 里不要添加生成工具、会话链接或 Co-Authored-By 之类的信息。
-6. 遇到回归用例失败、平台提示 PR 有冲突，或上游已有人修了同一个问题，停下来向 yuanyujie1993 报告。
+6. 遇到回归用例失败、GitHub 提示 PR 有冲突，或上游已有人修了同一个问题，停下来向 yuanyujie1993 报告。
 7. 全部完成后，向 yuanyujie1993 报告每个问题的 Issue 链接、每个分支的 PR 链接和用例结果。
 
 细节见 README 第二到第六节。
@@ -31,7 +31,7 @@
 | `bugs/<ID>/pr-title.txt`、`bugs/<ID>/pr.md`（N5-01、N5-02、N5-04 共用 `bugs/N5-proxy/`） | PR 标题和正文（按 `.gitcode/PULL_REQUEST_TEMPLATE.zh-CN.md` 填好），正文已经引用了修复后的图片 |
 | `images/<ID>-bug.png`、`images/<ID>-fix.png`、`images/N5-proxy-fix.png` | 终端截图。修复前（`<ID>-bug.png`）：在 develop 上运行复现脚本和本 PR 新增的回归用例；修复后（`<ID>-fix.png`）：在修复分支上运行同样的内容。N5-01、N5-02、N5-04 各有一张修复前截图，修复后共用一张 `N5-proxy-fix.png`，内容是三个复现脚本加该 PR 的全部回归用例 |
 
-Issue 和 PR 正文中的图片用的是本分支的 raw 链接（`https://raw.githubusercontent.com/yuanyujie1993/jiuwenswarm/handoff/issue-pr-guide/images/...`），fork 是公开仓库，所以直接引用即可，不需要上传附件。如果目标平台不显示外链图片，再按该平台的方式把 `images/` 下的文件作为附件上传，替换掉正文里的链接。
+Issue 和 PR 正文中的图片用的是本分支的 raw 链接（`https://raw.githubusercontent.com/yuanyujie1993/jiuwenswarm/handoff/issue-pr-guide/images/...`），fork 是公开仓库，所以直接引用即可，不需要上传附件。GitHub 能直接显示这些图片。
 
 ## 一、总览
 
@@ -67,13 +67,13 @@ Issue 和 PR 正文中的图片用的是本分支的 raw 链接（`https://raw.g
 - N3-03、N3-04 都改 `jiuwenswarm/runtime/symphony/service.py`。
 - 第二批 12 个分支一起合到 `96e734d91` 上没有冲突，各分支新增的测试全部通过。
 
-如果之后上游 develop 有新提交，导致平台提示某个 PR 有冲突，停下来向 yuanyujie1993 报告，不要自行 rebase 或改代码。
+如果之后上游 develop 有新提交，导致GitHub 提示某个 PR 有冲突，停下来向 yuanyujie1993 报告，不要自行 rebase 或改代码。
 
 
-## 二、开始前向 yuanyujie1993 确认（确认不了就停下来问 yuanyujie1993）
+## 二、提交平台与身份
 
-1. **提交平台**：仓库 `AGENTS.md` 要求 PR 面向 `develop`、遵循 `.gitcode/` 模板，模板里的贡献指南链接指向 GitCode（`gitcode.com/openJiuwen`）。GitHub 上的 `openJiuwen-ai/jiuwenswarm` 是 `yuanyujie1993/jiuwenswarm` 的上游（parent）。问清楚 Issue 和 PR 应该提在 GitCode 还是 GitHub。
-2. **身份**：只能用 yuanyujie1993 自己的凭据。GitHub 上 `gh auth status` 必须显示 yuanyujie1993；GitCode 用 yuanyujie1993 本人的 token。不要用其他人的凭据。commit 作者已经是 `yuanyujie1993 <yuanyujie@huawei.com>`，保持不变，不要加 `Co-Authored-By`，除非 yuanyujie1993 要求。
+1. **提交平台**：GitHub，上游仓库 `openJiuwen-ai/jiuwenswarm`（`yuanyujie1993/jiuwenswarm` 的上游），目标分支 `develop`。不提 GitCode。仓库的 Issue/PR 模板放在 `.gitcode/`，GitHub 上没有表单，草稿已经按这些模板的字段写成 Markdown。
+2. **身份**：只能用 yuanyujie1993 自己的凭据。`gh auth status` 必须显示 yuanyujie1993。不要用其他人的凭据。commit 作者已经是 `yuanyujie1993 <yuanyujie@huawei.com>`，保持不变，不要加 `Co-Authored-By`，除非 yuanyujie1993 要求。
 3. **负责人配置**：检视人、合并人分派以及飞书通知，由根目录的 `CODEREVIEWER`、`COMMITTER`、`USER.json` 配置（格式见 `.claude/rules/ownership-files.md`）。如果 `USER.json` 里没有 yuanyujie1993，提醒 yuanyujie1993 找维护者登记。这些 PR 都不修改这三个文件。
 
 ## 三、对每个 bug 执行（按 manifest.json 顺序）
@@ -82,6 +82,7 @@ Issue 和 PR 正文中的图片用的是本分支的 raw 链接（`https://raw.g
 
 ```bash
 # 0. 准备（只做一次）
+git remote add upstream https://github.com/openJiuwen-ai/jiuwenswarm.git 2>/dev/null || true
 git remote add yuan-gh https://github.com/yuanyujie1993/jiuwenswarm.git 2>/dev/null || true
 git fetch yuan-gh
 
@@ -93,27 +94,23 @@ uv sync && source .venv/bin/activate
 PYTHONPATH=. JIUWENSWARM_DATA_DIR=$(mktemp -d) python -m pytest <tests...> -q -p no:cacheprovider --no-cov
 # N5 开头的 jiuwenbox 分支：PYTHONPATH=jiuwenbox/src:. （venv 里另装了一份 jiuwenbox，源码路径要放在前面）
 
-# 3. 提交平台是 GitHub 时跳过这一步（分支已在 yuanyujie1993/jiuwenswarm 上）；
-#    是 GitCode 时，把分支原样推到 yuanyujie1993 在 GitCode 上的 fork
-git push -u <GitCode fork 远端> <branch>
+# 分支已经在 yuanyujie1993/jiuwenswarm 上，不需要再推送
 ```
 
-4. **提 Issue**：用缺陷报告模板（`.gitcode/ISSUE_TEMPLATE.zh/001-bug-report.yml`）。
+4. **提 Issue**（内容按缺陷报告模板 `.gitcode/ISSUE_TEMPLATE.zh/001-bug-report.yml` 写好）：
    - 标题：`bugs/<ID>/issue-title.txt`。
-   - issue 处理人：“issue 作者自己处理”。
-   - 分支 / 模块：`develop`，模块取 manifest 的 `module` 字段。
-   - 其余字段：`bugs/<ID>/issue.md` 里每个 `###` 小节对应表单的一个字段，按小节内容逐项填写；平台只有一个正文框时（如 GitHub），直接用整个文件作正文。
+   - 正文：整个 `bugs/<ID>/issue.md`（各 `###` 小节对应模板字段：issue处理人、分支 / 模块、Checklist 等，已经填好）。
    - 记下 Issue 编号。
-   - GitHub 上可以用：`gh issue create -R <上游> --title "$(cat bugs/<ID>/issue-title.txt)" --body-file bugs/<ID>/issue.md --label bug`。
+   - 命令：`gh issue create -R openJiuwen-ai/jiuwenswarm --title "$(cat bugs/<ID>/issue-title.txt)" --body-file bugs/<ID>/issue.md --label bug`。
 5. **提 PR**：
-   - 目标分支是上游 `develop`，源分支是 fork 上的同名分支。
+   - 从 `yuanyujie1993:<branch>` 提到 `openJiuwen-ai/jiuwenswarm` 的 `develop`。
    - 标题：`bugs/<ID>/pr-title.txt`。
    - 正文：`bugs/<ID>/pr.md`。先把 `Fixes #<Issue 编号>` 替换成第 4 步拿到的编号（只写数字，链接无效）。
-   - GitHub 上可以用：`gh pr create -R <上游> --base develop --head yuanyujie1993:<branch> --title "$(cat bugs/<ID>/pr-title.txt)" --body-file <替换了 Issue 编号的 pr.md 副本>`。
-   - 平台机器人提示 PR 描述不规范时，改好后评论 `/check-pr`。不知道找谁检视时，可以加 `openjiuwen-assistant` 标签。
+   - 命令：`gh pr create -R openJiuwen-ai/jiuwenswarm --base develop --head yuanyujie1993:<branch> --title "$(cat bugs/<ID>/pr-title.txt)" --body-file <替换了 Issue 编号的 pr.md 副本>`。
+   - 仓库机器人提示 PR 描述不规范时，改好后评论 `/check-pr`。不知道找谁检视时，可以加 `openjiuwen-assistant` 标签。
 6. **出现以下任一情况就停下来，向 yuanyujie1993 报告，不要提交**：
    - 回归用例失败；
-   - 平台提示 PR 与上游 develop 有冲突；
+   - GitHub 提示 PR 与上游 develop 有冲突；
    - 上游已经有人修了同一个问题，先搜索已有的 Issue 和 PR。
 
 Issue 和 PR 正文不得出现生成工具、会话链接或 `Co-Authored-By` 之类的信息；草稿里已经没有，提交前不要再加。
