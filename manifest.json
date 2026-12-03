@@ -505,24 +505,37 @@
   {
     "id": "N5-02",
     "branch": "fix/N5-02-proxy-readd-after-last-delete",
-    "commit": "29682da5f",
+    "commit": "99f60455e",
     "base": "96e734d91",
-    "pr_title": "fix(jiuwenbox): keep global proxy after deleting the last route",
+    "pr_title": "fix(jiuwenbox): keep global proxy manageable and bound proxy shutdown",
     "issue_title": "[Bug]: 删除最后一条代理路由会销毁全局代理并丢失 listen_port，之后 POST /proxies 恒返回 503，只能重启服务恢复",
     "module": "【通用】 Sandbox",
     "files": [
       ".agents/agent-docs/bugfix/jiuwenbox/proxy/B_20261203_2359_proxy-readd-after-last-delete.md",
+      "jiuwenbox/src/jiuwenbox/proxy/inference_privacy_proxy.py",
       "jiuwenbox/src/jiuwenbox/proxy/inference_privacy_proxy_manager.py",
+      "jiuwenbox/tests/unit/test_inference_privacy_proxy_stop.py",
       "jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py"
     ],
     "tests": [
+      "jiuwenbox/tests/unit/test_inference_privacy_proxy_stop.py::test_stop_with_idle_keepalive_client_returns_promptly",
+      "jiuwenbox/tests/unit/test_inference_privacy_proxy_stop.py::test_stop_cuts_streaming_tunnel_and_nothing_reaches_upstream",
+      "jiuwenbox/tests/unit/test_inference_privacy_proxy_stop.py::test_stop_cancels_handler_stuck_after_abort",
+      "jiuwenbox/tests/unit/test_inference_privacy_proxy_stop.py::test_stopped_listener_does_not_serve_late_connection",
+      "jiuwenbox/tests/unit/test_inference_privacy_proxy_stop.py::test_stop_after_failed_start_returns",
+      "jiuwenbox/tests/unit/test_inference_privacy_proxy_stop.py::test_restart_on_same_port_after_stop_with_live_connections",
       "jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py::test_delete_last_route_stops_listener_and_keeps_service",
       "jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py::test_rest_readd_after_deleting_last_route",
       "jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py::test_rest_still_503_when_proxy_never_configured",
+      "jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py::test_rest_still_503_without_proxy_policy",
+      "jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py::test_policy_without_valid_routes_accepts_api_routes",
+      "jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py::test_stop_or_delete_with_live_client_returns_promptly",
+      "jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py::test_update_with_live_client_returns_promptly",
       "jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py::test_delete_last_never_started_route_keeps_instance",
       "jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py::test_delete_last_route_stop_failure_is_logged"
     ],
     "test_files": [
+      "jiuwenbox/tests/unit/test_inference_privacy_proxy_stop.py",
       "jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py"
     ],
     "images": {
@@ -565,13 +578,14 @@
   {
     "id": "N5-04",
     "branch": "fix/N5-04-proxy-update-keeps-routes-enabled",
-    "commit": "f04341b7a",
+    "commit": "c60f3d1e4",
     "base": "96e734d91",
-    "pr_title": "fix(jiuwenbox): keep running proxy routes enabled after route update",
+    "pr_title": "fix(jiuwenbox): update proxy routes in place without restarting the listener",
     "issue_title": "[Bug]: 运行中更新任一代理路由（PUT /proxies/{name}）后全局代理重建但未重新启用路由，所有路由仍显示 running 却全部返回 404",
     "module": "【通用】 Sandbox",
     "files": [
       ".agents/agent-docs/bugfix/jiuwenbox/proxy/B_20261203_2357_proxy-update-keeps-routes-enabled.md",
+      "jiuwenbox/src/jiuwenbox/proxy/inference_privacy_proxy.py",
       "jiuwenbox/src/jiuwenbox/proxy/inference_privacy_proxy_manager.py",
       "jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py"
     ],
@@ -579,7 +593,9 @@
       "jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py::test_update_running_route_keeps_all_running_routes_forwarding",
       "jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py::test_update_keeps_stopped_routes_disabled",
       "jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py::test_update_while_stopped_does_not_start_listener",
-      "jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py::test_update_restart_failure_reports_error"
+      "jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py::test_update_keeps_listener_and_live_stream_on_other_route",
+      "jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py::test_update_resets_cached_tls_context",
+      "jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py::test_update_keeps_route_prefix"
     ],
     "test_files": [
       "jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py"

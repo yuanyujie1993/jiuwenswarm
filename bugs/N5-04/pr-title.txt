@@ -1,1 +1,1 @@
-fix(jiuwenbox): keep running proxy routes enabled after route update
+fix(jiuwenbox): update proxy routes in place without restarting the listener

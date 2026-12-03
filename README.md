@@ -36,9 +36,9 @@ Issue 和 PR 正文中的图片用的是本分支的 raw 链接（`https://raw.g
 | N4-03 | `fix/N4-03-auto-harness-token-file-mode` | `0a67318e6` | fix(config): store auto-harness config with owner-only permissions | 3 files, 153 insertions(+) |
 | N4-04 | `fix/N4-04-config-sync-failure-reload` | `fef08958e` | fix(config): reload committed YAML switches when TUI models sync fails | 3 files, 168 insertions(+), 27 deletions(-) |
 | N5-01 | `fix/N5-01-proxy-delete-clears-route-state` | `6f9861e92` | fix(jiuwenbox): clear enabled prefix and state when deleting a proxy route | 3 files, 218 insertions(+), 1 deletion(-) |
-| N5-02 | `fix/N5-02-proxy-readd-after-last-delete` | `29682da5f` | fix(jiuwenbox): keep global proxy after deleting the last route | 3 files, 248 insertions(+), 5 deletions(-) |
+| N5-02 | `fix/N5-02-proxy-readd-after-last-delete` | `99f60455e` | fix(jiuwenbox): keep global proxy manageable and bound proxy shutdown | 5 files, 716 insertions(+), 6 deletions(-) |
 | N5-03 | `fix/N5-03-lite-cidr-allowlist` | `28a683d28` | fix(jiuwenbox): reject CIDR ranges and keep public IPv6 hosts in Lite egress allow-list | 5 files, 218 insertions(+), 7 deletions(-) |
-| N5-04 | `fix/N5-04-proxy-update-keeps-routes-enabled` | `f04341b7a` | fix(jiuwenbox): keep running proxy routes enabled after route update | 3 files, 195 insertions(+) |
+| N5-04 | `fix/N5-04-proxy-update-keeps-routes-enabled` | `c60f3d1e4` | fix(jiuwenbox): update proxy routes in place without restarting the listener | 4 files, 319 insertions(+), 27 deletions(-) |
 
 分支分两批，基线不同：
 
@@ -54,7 +54,6 @@ Issue 和 PR 正文中的图片用的是本分支的 raw 链接（`https://raw.g
 
 后合入的 PR 如果和先合入的发生文本冲突，rebase 后保留双方的改动即可。
 
-> **暂缓：N5-02、N5-04。** 这两个分支正在按检视意见返工：update 不再重启监听，同时统一关停语义。本分支会在它们复检通过后更新 commit、截图和正文。在本手册的这两行改成新 commit 之前，先不要为它们提 Issue 和 PR；其余 19 个可以照常提交。
 
 ## 二、开始前向 yuanyujie1993 确认（确认不了就停下来问他）
 
@@ -4230,13 +4229,13 @@ Fixes #<Issue 编号>
 ````
 
 
-## N5-02 · fix(jiuwenbox): keep global proxy after deleting the last route
+## N5-02 · fix(jiuwenbox): keep global proxy manageable and bound proxy shutdown
 
-- 分支：`fix/N5-02-proxy-readd-after-last-delete`（GitHub `yuanyujie1993/jiuwenswarm`），commit `29682da5f`，基于 develop `96e734d91`
-- 改动：3 files changed, 248 insertions(+), 5 deletions(-)
-- 改动文件：`.agents/agent-docs/bugfix/jiuwenbox/proxy/B_20261203_2359_proxy-readd-after-last-delete.md`, `jiuwenbox/src/jiuwenbox/proxy/inference_privacy_proxy_manager.py`, `jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py`
+- 分支：`fix/N5-02-proxy-readd-after-last-delete`（GitHub `yuanyujie1993/jiuwenswarm`），commit `99f60455e`，基于 develop `96e734d91`
+- 改动：5 files changed, 716 insertions(+), 6 deletions(-)
+- 改动文件：`.agents/agent-docs/bugfix/jiuwenbox/proxy/B_20261203_2359_proxy-readd-after-last-delete.md`, `jiuwenbox/src/jiuwenbox/proxy/inference_privacy_proxy.py`, `jiuwenbox/src/jiuwenbox/proxy/inference_privacy_proxy_manager.py`, `jiuwenbox/tests/unit/test_inference_privacy_proxy_stop.py`, `jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py`
 - Issue 模板“分支 / 模块”建议：`develop` → `【通用】 Sandbox`
-- 本地复核：`PYTHONPATH=jiuwenbox/src:. JIUWENSWARM_DATA_DIR=$(mktemp -d) .venv/bin/python -m pytest jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py -q -p no:cacheprovider --no-cov`
+- 本地复核：`PYTHONPATH=jiuwenbox/src:. JIUWENSWARM_DATA_DIR=$(mktemp -d) .venv/bin/python -m pytest jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py jiuwenbox/tests/unit/test_inference_privacy_proxy_stop.py -q -p no:cacheprovider --no-cov`
 
 ### Issue 标题
 
@@ -4385,7 +4384,7 @@ develop `96e734d91`
 ### PR 标题
 
 ```text
-fix(jiuwenbox): keep global proxy after deleting the last route
+fix(jiuwenbox): keep global proxy manageable and bound proxy shutdown
 ```
 
 ### PR 正文（`bugs/N5-02/pr.md`）
@@ -4398,11 +4397,11 @@ fix(jiuwenbox): keep global proxy after deleting the last route
 
 **What does this PR do / why do we need it**:
 
-Problem: with the inference privacy proxy enabled by policy, deleting the only route made every later proxy management call, including POST /api/v1/proxies, return 503 until jiuwenbox was restarted.
+Problem: with the inference privacy proxy enabled by policy, deleting the only route, or starting with no valid routes, made every proxy management call, including POST /api/v1/proxies, return 503 until jiuwenbox was restarted. Stopping the listener (stop_proxy, update_proxy, deleting the last route) also hung while holding the manager lock whenever a client kept an idle keep-alive connection or a response was still streaming.
 
-Root cause: delete_proxy removed the global proxy instance when no routes remained, losing the policy listen_host/listen_port that is only read at startup, and the REST layer treats a missing instance as an unstarted service.
+Root cause: delete_proxy removed the global proxy instance when no routes remained and load_from_policy created none without valid routes, losing the policy listen_host/listen_port that is only read at startup; the REST layer treats a missing instance as an unstarted service. InferencePrivacyProxy.stop() awaited Server.wait_closed(), which waits for connection handlers that only finish on client EOF.
 
-Fix: when the last route is deleted, stop the listener and reset route and runtime state but keep the global instance, so routes can be added and started again. A proxy that was never configured still returns 503.
+Fix: keep the global instance (stopped, routes and runtime state reset) when the last route is deleted, and create an empty stopped instance when the policy enables the proxy without valid routes; a proxy that is not configured still returns 503. The proxy now tracks its connection handlers and client/upstream writers; stop() closes the listening socket, aborts every tracked connection, and waits for handlers with a bounded timeout, cancelling any that remain. Connections accepted right before stop() are dropped. A stopped listener therefore never keeps forwarding, and stop() always returns promptly.
 
 ---
 
@@ -4413,9 +4412,9 @@ Fixes #<Issue 编号>
 
 **Test Plan and Test result：What scenarios were tested, and what were the verification results（Function, performance, reliability, etc.）**：
 
-- 测试文件：`jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py`
-- 结果：新增用例在修复前失败、修复后通过；与修改同一文件的另外两个代理路由修复合并后三个 复现脚本 通过；改动行与分支覆盖 100%；复现脚本 通过。
-- 已知遗留：见 B 文档。
+- 测试文件：`jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py`, `jiuwenbox/tests/unit/test_inference_privacy_proxy_stop.py`
+- 结果：20 个通过（17 个在修复前失败）；删除最后一条路由后可以重新添加并启动；policy 启用但没有有效路由时 POST 返回 201；有空闲长连接或流式响应时，stop 和删除最后一条路由在约 1s 内返回（develop 会一直挂起并持有 manager 锁）；随机并发生命周期测试 0 违规；jiuwenbox 已有测试结果与 develop 相同；改动行与分支覆盖 100%；复现脚本 通过。
+- 已知遗留：行为变化：stop 最后一条启用的路由、删除最后一条路由或服务退出时，会中断该监听上正在进行的请求（含流式响应），关停最长约 2s。路由更新不重启监听的修复合入之前，update 仍会重启监听，因此也会中断其它路由上的请求。
 
 修复后在本分支上运行同样的复现脚本与新增回归用例：
 
@@ -4652,11 +4651,11 @@ Fixes #<Issue 编号>
 ````
 
 
-## N5-04 · fix(jiuwenbox): keep running proxy routes enabled after route update
+## N5-04 · fix(jiuwenbox): update proxy routes in place without restarting the listener
 
-- 分支：`fix/N5-04-proxy-update-keeps-routes-enabled`（GitHub `yuanyujie1993/jiuwenswarm`），commit `f04341b7a`，基于 develop `96e734d91`
-- 改动：3 files changed, 195 insertions(+)
-- 改动文件：`.agents/agent-docs/bugfix/jiuwenbox/proxy/B_20261203_2357_proxy-update-keeps-routes-enabled.md`, `jiuwenbox/src/jiuwenbox/proxy/inference_privacy_proxy_manager.py`, `jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py`
+- 分支：`fix/N5-04-proxy-update-keeps-routes-enabled`（GitHub `yuanyujie1993/jiuwenswarm`），commit `c60f3d1e4`，基于 develop `96e734d91`
+- 改动：4 files changed, 319 insertions(+), 27 deletions(-)
+- 改动文件：`.agents/agent-docs/bugfix/jiuwenbox/proxy/B_20261203_2357_proxy-update-keeps-routes-enabled.md`, `jiuwenbox/src/jiuwenbox/proxy/inference_privacy_proxy.py`, `jiuwenbox/src/jiuwenbox/proxy/inference_privacy_proxy_manager.py`, `jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py`
 - Issue 模板“分支 / 模块”建议：`develop` → `【通用】 Sandbox`
 - 本地复核：`PYTHONPATH=jiuwenbox/src:. JIUWENSWARM_DATA_DIR=$(mktemp -d) .venv/bin/python -m pytest jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py -q -p no:cacheprovider --no-cov`
 
@@ -4834,7 +4833,7 @@ develop `96e734d91`
 ### PR 标题
 
 ```text
-fix(jiuwenbox): keep running proxy routes enabled after route update
+fix(jiuwenbox): update proxy routes in place without restarting the listener
 ```
 
 ### PR 正文（`bugs/N5-04/pr.md`）
@@ -4847,11 +4846,11 @@ fix(jiuwenbox): keep running proxy routes enabled after route update
 
 **What does this PR do / why do we need it**:
 
-Problem: PUT /api/v1/proxies/{name} on a running inference privacy proxy left every route reporting running while the restarted listener answered 404 for all paths.
+Problem: PUT /api/v1/proxies/{name} on a running inference privacy proxy left every route reporting running while the restarted listener answered 404 for all paths. Restarting the whole listener also affected other routes: the update waited for all their connections to end, or cut their in-flight requests.
 
-Root cause: update_proxy rebuilt the InferencePrivacyProxy instance, whose enabled-route set starts empty, and never re-enabled the routes whose route_states were RUNNING.
+Root cause: update_proxy stopped the listener and built a new InferencePrivacyProxy whose enabled-route set starts empty, and never re-enabled the routes whose route_states were RUNNING.
 
-Fix: before starting the new listener, re-enable exactly the routes recorded as RUNNING. Stopped routes stay disabled.
+Fix: replace the route object in the shared config and drop its cached TLS context instead of restarting. The live listener matches routes per new connection, so new connections use the updated route at once, the enabled set (keyed by the unchanged prefix) stays correct, and other routes and their in-flight requests are untouched. update_proxy keeps the route prefix and never changes the listen address, so no update needs a restart.
 
 ---
 
@@ -4863,8 +4862,8 @@ Fixes #<Issue 编号>
 **Test Plan and Test result：What scenarios were tested, and what were the verification results（Function, performance, reliability, etc.）**：
 
 - 测试文件：`jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py`
-- 结果：4 个通过（2 个在修复前失败）；与修改同一文件的另外两个代理路由修复合并后随机测试 0 违规；改动行与分支覆盖 100%；复现脚本 通过。
-- 已知遗留：重启时端口被占用，路由仍显示 running，需先 stop 再 start（develop 既有）。
+- 结果：6 个通过（5 个在修复前失败）；更新路由不再重启监听：其它路由上有流式响应时 PUT 约 0.01s 返回，流完整结束，被更新路由的新连接立即使用新 key（develop 会挂起到流结束，之后所有路由都被禁用）；更新 `skip_cert_verify` 后 TLS 上下文重建；与修改同一文件的另外两个代理路由修复合并后随机并发测试 0 违规；改动行与分支覆盖 100%；复现脚本 通过。
+- 已知遗留：已建立的连接继续使用旧路由配置直到结束；`update_proxy` 原本就保留原 prefix，本 PR 不改变这一点。
 
 修复后在本分支上运行同样的复现脚本与新增回归用例：
 

@@ -1,1 +1,1 @@
-fix(jiuwenbox): keep global proxy after deleting the last route
+fix(jiuwenbox): keep global proxy manageable and bound proxy shutdown
