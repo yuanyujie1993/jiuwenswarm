@@ -5,20 +5,17 @@
 ## 〇、给 agent 的指令（可以直接复制）
 
 ```text
-你代表 yuanyujie1993 为 JiuwenSwarm 提交 21 个缺陷修复的 Issue 和 PR。
-材料在 GitHub yuanyujie1993/jiuwenswarm 的 handoff/issue-pr-guide 分支：README.md（本手册）、manifest.json、bugs/<ID>/、images/。
-先取材料：git clone -b handoff/issue-pr-guide --single-branch https://github.com/yuanyujie1993/jiuwenswarm.git jiuwenswarm-handoff，然后完整阅读其中的 README.md。
+你代表 yuanyujie1993，在 GitHub 上为 JiuwenSwarm 开 21 个 Issue 和 19 个 PR。代码已经写好、检视过，只需要开 Issue 和 PR，不要改代码、不要 rebase。
 
-1. 提交到 GitHub 上游 openJiuwen-ai/jiuwenswarm（不提 GitCode）。只用 yuanyujie1993 本人的 GitHub 凭据：gh auth status 必须显示 yuanyujie1993，否则停下来问。
-2. 不要 rebase，不要修改修复代码。每个修复分支已经是基于 develop 的单个 commit，并已验证可以无冲突合入当前上游 develop。
-3. 按 manifest.json 的顺序，每个问题提一个 Issue（共 21 个），标题取 bugs/<ID>/issue-title.txt，正文用整个 bugs/<ID>/issue.md，加 bug 标签。
-4. 每个分支提一个 PR（共 19 个），从 yuanyujie1993:<branch> 提到 openJiuwen-ai/jiuwenswarm 的 develop，标题和正文取 manifest 中 pr_dir 目录下的 pr-title.txt 和 pr.md，把 Fixes # 后的占位替换成对应的 Issue 编号。
-   N5-01、N5-02、N5-04 共用一个 PR（分支 fix/N5-proxy-route-lifecycle，bugs/N5-proxy/），正文里的 Issue 编号 1/2/3 依次对应 N5-01、N5-02、N5-04。
-5. Issue 和 PR 里不要添加生成工具、会话链接或 Co-Authored-By 之类的信息。
-6. 遇到回归用例失败、GitHub 提示 PR 有冲突，或上游已有人修了同一个问题，停下来向 yuanyujie1993 报告。
-7. 全部完成后，向 yuanyujie1993 报告每个问题的 Issue 链接、每个分支的 PR 链接和用例结果。
-
-细节见 README 第二到第六节。
+1. 取材料：git clone -b handoff/issue-pr-guide --single-branch https://github.com/yuanyujie1993/jiuwenswarm.git jiuwenswarm-handoff
+2. 用 yuanyujie1993 的 GitHub 账号（gh auth status 确认），提到 openJiuwen-ai/jiuwenswarm。
+3. 按 manifest.json 的顺序，每个问题开一个 Issue：
+   gh issue create -R openJiuwen-ai/jiuwenswarm --title "$(cat bugs/<ID>/issue-title.txt)" --body-file bugs/<ID>/issue.md --label bug
+4. 每个分支开一个 PR，正文里 Fixes # 后的占位换成对应的 Issue 编号：
+   gh pr create -R openJiuwen-ai/jiuwenswarm --base develop --head yuanyujie1993:<branch> --title "$(cat <pr_dir>/pr-title.txt)" --body-file <替换了编号的 pr.md>
+   branch 和 pr_dir 见 manifest.json。N5-01、N5-02、N5-04 共用一个 PR（bugs/N5-proxy/），Issue 编号 1/2/3 依次对应 N5-01、N5-02、N5-04。
+5. 不要在 Issue 和 PR 里添加生成工具、会话链接或 Co-Authored-By。
+6. 完成后把 21 个 Issue 链接和 19 个 PR 链接发给 yuanyujie1993。
 ```
 
 本分支（`handoff/issue-pr-guide`）的内容：
