@@ -1,0 +1,1 @@
+fix(memory): resolve the memory plugin root from the data root

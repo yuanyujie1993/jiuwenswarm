@@ -1,0 +1,1 @@
+[Bug]: 自定义记忆插件目录写死 Path.home()/.jiuwenswarm，忽略 JIUWENSWARM_DATA_DIR / JIUWENSWARM_HOME

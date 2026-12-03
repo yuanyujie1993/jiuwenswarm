@@ -1,0 +1,1 @@
+fix(swarm): supersede the baked role text when a reused instance changes role

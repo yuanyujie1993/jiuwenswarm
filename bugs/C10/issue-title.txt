@@ -1,0 +1,1 @@
+[Bug]: resolve_selection 改用 configure() 时的配置快照解析模型，改模型/新增模型后在未重跑 configure 的 adapter 上解析到旧配置或报 unknown model_id

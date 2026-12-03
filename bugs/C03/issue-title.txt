@@ -1,0 +1,1 @@
+[Bug]: CronStorageRail 前缀匹配把 write_memory 误判为外部写工具，沙箱模式下定时任务无法写记忆

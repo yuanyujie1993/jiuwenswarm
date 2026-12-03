@@ -1,0 +1,1 @@
+fix(swarm): reset group policy flags when a new group message is consumed

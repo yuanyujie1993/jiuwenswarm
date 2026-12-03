@@ -1,0 +1,1 @@
+fix(agent-adapter): resolve personal-edition model selection against live config

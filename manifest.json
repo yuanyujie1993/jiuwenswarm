@@ -1,0 +1,241 @@
+[
+  {
+    "id": "M01",
+    "branch": "fix/M01-queued-continuation-cancel",
+    "commit": "1167d7e98",
+    "base": "ff079ac0e",
+    "pr_title": "fix(swarm): keep queued continuations behind the run that owns the session",
+    "issue_title": "[Bug]: 取消排队中的续跑会放行其后的续跑，与仍在运行的前序任务并发占用同一私有会话",
+    "module": "【通用】 编排与分发",
+    "files": [
+      "jiuwenswarm/agents/swarm/group_chat.py",
+      "tests/unit_tests/server/test_group_task_continuation.py"
+    ],
+    "tests": [
+      "tests/unit_tests/server/test_group_task_continuation.py::test_cancelling_queued_continuations_keeps_the_rest_behind_the_running_one"
+    ],
+    "test_files": [
+      "tests/unit_tests/server/test_group_task_continuation.py"
+    ],
+    "images": {
+      "bug": "images/M01-bug.png",
+      "fix": "images/M01-fix.png"
+    }
+  },
+  {
+    "id": "M03",
+    "branch": "fix/M03-reused-instance-role-prompt",
+    "commit": "d47ab9d13",
+    "base": "ff079ac0e",
+    "pr_title": "fix(swarm): supersede the baked role text when a reused instance changes role",
+    "issue_title": "[Bug]: 复用组织实例时首轮烘焙进 leader prompt 的角色文本与 enable_organization 不随角色重置，换 Owner 后指令互相矛盾",
+    "module": "【通用】 编排与分发",
+    "files": [
+      "jiuwenswarm/agents/swarm/group_org_bootstrap.py",
+      "tests/agents/swarm/test_group_org_bootstrap.py"
+    ],
+    "tests": [
+      "tests/agents/swarm/test_group_org_bootstrap.py::test_followup_launched_instance_reused_as_owner_reenables_organization",
+      "tests/agents/swarm/test_group_org_bootstrap.py::test_reused_instance_overrides_the_baked_role_on_a_role_change",
+      "tests/agents/swarm/test_group_org_bootstrap.py::test_same_role_reuse_adds_no_override_and_is_stable",
+      "tests/agents/swarm/test_group_org_bootstrap.py::test_followup_reuse_drops_the_role_override_and_the_next_round_rebuilds_it",
+      "tests/agents/swarm/test_group_org_bootstrap.py::test_followup_launched_instance_gets_the_override_for_either_org_role",
+      "tests/agents/swarm/test_group_org_bootstrap.py::test_silence_without_a_prompt_builder_only_touches_tools",
+      "tests/agents/swarm/test_group_org_bootstrap.py::test_baked_role_reads_only_a_string_leader_prompt",
+      "tests/agents/swarm/test_group_org_bootstrap.py::test_reused_instance_renders_one_role_through_followups",
+      "tests/agents/swarm/test_group_org_bootstrap.py::test_cold_recovered_instance_takes_the_requested_role",
+      "tests/agents/swarm/test_group_org_bootstrap.py::test_genuine_first_launch_is_unchanged",
+      "tests/agents/swarm/test_group_org_bootstrap.py::test_followup_inside_an_org_round_join_matches_develop"
+    ],
+    "test_files": [
+      "tests/agents/swarm/test_group_org_bootstrap.py"
+    ],
+    "images": {
+      "bug": "images/M03-bug.png",
+      "fix": "images/M03-fix.png"
+    }
+  },
+  {
+    "id": "C11",
+    "branch": "fix/C11-turn-language-detection",
+    "commit": "7d74bc83f",
+    "base": "ff079ac0e",
+    "pr_title": "fix(session): stop the first turn's language detection from locking the session",
+    "issue_title": "[Bug]: 首轮 query 语言检测（CJK<25% 判 en）把整个会话的框架语言锁死，中文用户首条消息带代码/报错即全程英文，个人版同样生效",
+    "module": "【通用】 单Agent模式",
+    "files": [
+      ".agents/agent-docs/bugfix/jiuwenswarm/enterprise/config/B_20261201_2100_turn-language-follows-query.md",
+      "jiuwenswarm/common/i18n/translate.py",
+      "jiuwenswarm/server/runtime/agent_adapter/interface.py",
+      "tests/unit_tests/agentserver/test_request_language_context.py",
+      "tests/unit_tests/common/test_i18n_translate.py"
+    ],
+    "tests": [
+      "tests/unit_tests/agentserver/test_request_language_context.py::test_single_agent_turn_language_not_locked_to_session_language",
+      "tests/unit_tests/agentserver/test_request_language_context.py::test_single_agent_inconclusive_turn_keeps_session_language",
+      "tests/unit_tests/agentserver/test_request_language_context.py::test_single_agent_inconclusive_turn_without_session_language_uses_preference",
+      "tests/unit_tests/agentserver/test_request_language_context.py::test_single_agent_inconclusive_turn_reads_stored_session_language",
+      "tests/unit_tests/agentserver/test_request_language_context.py::test_personal_first_turn_with_pasted_error_resolves_zh",
+      "tests/unit_tests/common/test_i18n_translate.py::test_detect_query_language_without_cjk_matches_legacy",
+      "tests/unit_tests/common/test_i18n_translate.py::test_detect_query_language_english_with_flow_name_matches_legacy",
+      "tests/unit_tests/common/test_i18n_translate.py::test_detect_query_language_chinese_with_pasted_code_is_zh",
+      "tests/unit_tests/common/test_i18n_translate.py::test_error_tail_stops_at_chinese",
+      "tests/unit_tests/common/test_i18n_translate.py::test_detect_query_language_inline_tokens_keep_legacy_weight",
+      "tests/unit_tests/common/test_i18n_translate.py::test_stack_frame_lines_are_stripped",
+      "tests/unit_tests/common/test_i18n_translate.py::test_prose_lines_are_not_stripped_in_chinese_turns",
+      "tests/unit_tests/common/test_i18n_translate.py::test_detect_query_language_only_reads_the_head_of_chinese_turns",
+      "tests/unit_tests/common/test_i18n_translate.py::test_detect_query_language_without_cjk_in_head_counts_everything",
+      "tests/unit_tests/common/test_i18n_translate.py::test_strip_non_prose_is_linear_on_separator_heavy_input",
+      "tests/unit_tests/common/test_i18n_translate.py::test_detect_query_language_long_tokens_stay_linear",
+      "tests/unit_tests/common/test_i18n_translate.py::test_line_patterns_do_not_backtrack_over_whitespace",
+      "tests/unit_tests/common/test_i18n_translate.py::test_detect_query_language_never_demotes_legacy_zh",
+      "tests/unit_tests/common/test_i18n_translate.py::test_detect_query_language_promotion_threshold",
+      "tests/unit_tests/common/test_i18n_translate.py::test_detect_query_language_is_promote_only_on_random_input"
+    ],
+    "test_files": [
+      "tests/unit_tests/agentserver/test_request_language_context.py",
+      "tests/unit_tests/common/test_i18n_translate.py"
+    ],
+    "images": {
+      "bug": "images/C11-bug.png",
+      "fix": "images/C11-fix.png"
+    }
+  },
+  {
+    "id": "C03",
+    "branch": "fix/C03-cron-rail-write-memory",
+    "commit": "322797e91",
+    "base": "ff079ac0e",
+    "pr_title": "fix(cron): stop CronStorageRail treating write_memory as an external write",
+    "issue_title": "[Bug]: CronStorageRail 前缀匹配把 write_memory 误判为外部写工具，沙箱模式下定时任务无法写记忆",
+    "module": "【通用】 定时",
+    "files": [
+      ".agents/agent-docs/bugfix/jiuwenswarm/agents/harness/common/rails/B_20261203_2244_cron-rail-write-memory.md",
+      "jiuwenswarm/agents/harness/common/rails/cron_storage_rail.py",
+      "tests/unit_tests/agentserver/test_cron_storage_rail.py"
+    ],
+    "tests": [
+      "tests/unit_tests/agentserver/test_cron_storage_rail.py::test_cron_memory_write_is_not_external_without_sys_operation_card"
+    ],
+    "test_files": [
+      "tests/unit_tests/agentserver/test_cron_storage_rail.py"
+    ],
+    "images": {
+      "bug": "images/C03-bug.png",
+      "fix": "images/C03-fix.png"
+    }
+  },
+  {
+    "id": "C06",
+    "branch": "fix/C06-memory-plugin-root",
+    "commit": "d092744d3",
+    "base": "ff079ac0e",
+    "pr_title": "fix(memory): resolve the memory plugin root from the data root",
+    "issue_title": "[Bug]: 自定义记忆插件目录写死 Path.home()/.jiuwenswarm，忽略 JIUWENSWARM_DATA_DIR / JIUWENSWARM_HOME",
+    "module": "【通用】 记忆",
+    "files": [
+      ".agents/agent-docs/bugfix/jiuwenswarm/agents/harness/common/memory/B_20261203_2245_memory-plugin-root-data-dir.md",
+      "docs/en/Memory.md",
+      "\"docs/zh/\\350\\256\\260\\345\\277\\206.md\"",
+      "jiuwenswarm/agents/harness/common/memory/external_memory_builder.py",
+      "jiuwenswarm/agents/harness/common/memory/plugin_discovery.py",
+      "tests/unit_tests/agentserver/memory/test_plugin_discovery.py"
+    ],
+    "tests": [
+      "tests/unit_tests/agentserver/memory/test_plugin_discovery.py::test_default_root_follows_jiuwenswarm_data_dir",
+      "tests/unit_tests/agentserver/memory/test_plugin_discovery.py::test_default_root_follows_jiuwenswarm_home",
+      "tests/unit_tests/agentserver/memory/test_plugin_discovery.py::test_default_root_without_env_stays_home_jiuwenswarm",
+      "tests/unit_tests/agentserver/memory/test_plugin_discovery.py::test_data_dir_instance_does_not_load_home_plugin",
+      "tests/unit_tests/agentserver/memory/test_plugin_discovery.py::test_unknown_module_attribute_still_raises"
+    ],
+    "test_files": [
+      "tests/unit_tests/agentserver/memory/test_plugin_discovery.py"
+    ],
+    "images": {
+      "bug": "images/C06-bug.png",
+      "fix": "images/C06-fix.png"
+    }
+  },
+  {
+    "id": "M05",
+    "branch": "fix/M05-policy-flags-per-message",
+    "commit": "3d394cd2e",
+    "base": "ff079ac0e",
+    "pr_title": "fix(swarm): reset group policy flags when a new group message is consumed",
+    "issue_title": "[Bug]: GroupTaskPolicyRail 的 _delegated / _organization_decision 只在 invocation 开始时重置，同一 invocation 内后续群消息继承上一条的标志",
+    "module": "【通用】 编排与分发",
+    "files": [
+      ".agents/agent-docs/bugfix/jiuwenswarm/agents/swarm/B_20261203_2247_policy-flags-per-message.md",
+      "jiuwenswarm/agents/swarm/group_execution.py",
+      "tests/agents/swarm/test_group_route.py",
+      "tests/agents/swarm/test_group_turn.py"
+    ],
+    "tests": [
+      "tests/agents/swarm/test_group_route.py::test_owner_plain_answer_to_next_consumed_message_is_posted",
+      "tests/agents/swarm/test_group_turn.py::test_next_consumed_group_message_resets_per_message_policy_flags",
+      "tests/agents/swarm/test_group_turn.py::test_same_message_inputs_keep_per_message_policy_flags"
+    ],
+    "test_files": [
+      "tests/agents/swarm/test_group_route.py",
+      "tests/agents/swarm/test_group_turn.py"
+    ],
+    "images": {
+      "bug": "images/M05-bug.png",
+      "fix": "images/M05-fix.png"
+    }
+  },
+  {
+    "id": "M11",
+    "branch": "fix/M11-acp-chat-stateless",
+    "commit": "ae2b8f130",
+    "base": "ff079ac0e",
+    "pr_title": "fix(tools): declare the acp_chat singleton stateless",
+    "issue_title": "[Bug]: code_extra_tools 返回的 acp_chat 单例未标记 stateless，多成员共享 card id 被改写，一个成员收尾后其它成员的 acp_chat 失效",
+    "module": "【通用】 Agent Core harness",
+    "files": [
+      ".agents/agent-docs/bugfix/jiuwenswarm/agents/harness/common/tools/B_20261203_2250_acp-chat-shared-stateless.md",
+      "jiuwenswarm/agents/harness/common/tools/acp_chat/tool.py",
+      "tests/agents/swarm/test_swarm_assembly.py",
+      "tests/unit_tests/agentserver/test_code_adapter_acp_chat_tool.py"
+    ],
+    "tests": [
+      "tests/agents/swarm/test_swarm_assembly.py::test_code_extra_tools_acp_chat_is_shared_stateless",
+      "tests/agents/swarm/test_swarm_assembly.py::test_code_extra_tools_acp_chat_survives_sibling_member_teardown",
+      "tests/unit_tests/agentserver/test_code_adapter_acp_chat_tool.py::test_code_adapter_shares_acp_chat_across_agents"
+    ],
+    "test_files": [
+      "tests/agents/swarm/test_swarm_assembly.py",
+      "tests/unit_tests/agentserver/test_code_adapter_acp_chat_tool.py"
+    ],
+    "images": {
+      "bug": "images/M11-bug.png",
+      "fix": "images/M11-fix.png"
+    }
+  },
+  {
+    "id": "C10",
+    "branch": "fix/C10-resolve-selection-live-config",
+    "commit": "11353c157",
+    "base": "ff079ac0e",
+    "pr_title": "fix(agent-adapter): resolve personal-edition model selection against live config",
+    "issue_title": "[Bug]: resolve_selection 改用 configure() 时的配置快照解析模型，改模型/新增模型后在未重跑 configure 的 adapter 上解析到旧配置或报 unknown model_id",
+    "module": "【通用】 单Agent模式",
+    "files": [
+      ".agents/agent-docs/bugfix/jiuwenswarm/server/runtime/agent_adapter/B_20261203_2259_resolve-selection-live-config.md",
+      "jiuwenswarm/server/runtime/agent_adapter/model_factory.py",
+      "tests/unit_tests/test_model_resource_fixes.py"
+    ],
+    "tests": [
+      "tests/unit_tests/test_model_resource_fixes.py::test_hot_edit_after_configure_uses_live_catalog",
+      "tests/unit_tests/test_model_resource_fixes.py::test_live_catalog_still_rejects_unknown_model_after_configure",
+      "tests/unit_tests/test_model_resource_fixes.py::test_enterprise_resolves_against_configured_templates"
+    ],
+    "test_files": [
+      "tests/unit_tests/test_model_resource_fixes.py"
+    ],
+    "images": {
+      "bug": "images/C10-bug.png",
+      "fix": "images/C10-fix.png"
+    }
+  }
+]
