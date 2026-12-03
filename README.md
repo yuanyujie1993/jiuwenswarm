@@ -2,6 +2,25 @@
 
 本手册写给代表 yuanyujie1993 工作的 agent。你的任务是：为下列 21 个已完成的缺陷修复提 Issue 和 PR：每个问题一个 Issue，共 21 个；PR 共 19 个。其中 N5-01、N5-02、N5-04 是同一模块（jiuwenbox 推理隐私代理的路由生命周期）的三个相关问题，合在一个 PR 里提交（分支 `fix/N5-proxy-route-lifecycle`），这个 PR 关联这三个 Issue；其余每个 PR 关联一个 Issue。修复代码已经写好，并通过了独立检视，你**不需要也不应该修改修复代码**，除非 rebase 冲突或检视意见要求修改，这时遵守第五节。
 
+## 〇、给 agent 的指令（可以直接复制）
+
+```text
+你代表 yuanyujie1993 为 JiuwenSwarm 提交 21 个缺陷修复的 Issue 和 PR。
+材料在 GitHub yuanyujie1993/jiuwenswarm 的 handoff/issue-pr-guide 分支：README.md（本手册）、manifest.json、bugs/<ID>/、images/。
+先取材料：git clone -b handoff/issue-pr-guide --single-branch https://github.com/yuanyujie1993/jiuwenswarm.git jiuwenswarm-handoff，然后完整阅读其中的 README.md。
+
+1. 开始前向 yuanyujie1993 确认两件事，确认不了就停下来问：Issue 和 PR 提在 GitCode 还是 GitHub；只用 yuanyujie1993 本人的凭据。
+2. 不要 rebase，不要修改修复代码。每个修复分支已经是基于 develop 的单个 commit，并已验证可以无冲突合入当前上游 develop。
+3. 按 manifest.json 的顺序，每个问题提一个 Issue（共 21 个），标题和正文取 bugs/<ID>/issue-title.txt 和 issue.md。
+4. 每个分支提一个 PR（共 19 个），目标分支为上游 develop，标题和正文取 manifest 中 pr_dir 目录下的 pr-title.txt 和 pr.md，把 Fixes # 后的占位替换成对应的 Issue 编号。
+   N5-01、N5-02、N5-04 共用一个 PR（分支 fix/N5-proxy-route-lifecycle，bugs/N5-proxy/），正文里的 Issue 编号 1/2/3 依次对应 N5-01、N5-02、N5-04。
+5. Issue 和 PR 里不要添加生成工具、会话链接或 Co-Authored-By 之类的信息。
+6. 遇到回归用例失败、平台提示 PR 有冲突，或上游已有人修了同一个问题，停下来向 yuanyujie1993 报告。
+7. 全部完成后，向 yuanyujie1993 报告每个问题的 Issue 链接、每个分支的 PR 链接和用例结果。
+
+细节见 README 第二到第六节。
+```
+
 本分支（`handoff/issue-pr-guide`）的内容：
 
 | 路径 | 用途 |
@@ -10,7 +29,7 @@
 | `manifest.json` | 每个 bug 的机器可读信息：分支、commit、改动文件、新增用例、Issue 模块、图片链接 |
 | `bugs/<ID>/issue-title.txt`、`bugs/<ID>/issue.md` | Issue 标题和正文。正文按缺陷报告模板的字段顺序写好（issue处理人、分支 / 模块、Checklist、问题详细描述、环境信息、其他辅助信息、版本信息），包含最小复现脚本和修复前的截图 |
 | `bugs/<ID>/pr-title.txt`、`bugs/<ID>/pr.md`（N5-01、N5-02、N5-04 共用 `bugs/N5-proxy/`） | PR 标题和正文（按 `.gitcode/PULL_REQUEST_TEMPLATE.zh-CN.md` 填好），正文已经引用了修复后的图片 |
-| `images/<ID>-bug.png`、`images/<ID>-fix.png` | 终端截图。修复前：在 develop 上运行复现脚本和本 PR 新增的回归用例；修复后：在修复分支上运行同样的内容 |
+| `images/<ID>-bug.png`、`images/<ID>-fix.png`、`images/N5-proxy-fix.png` | 终端截图。修复前（`<ID>-bug.png`）：在 develop 上运行复现脚本和本 PR 新增的回归用例；修复后（`<ID>-fix.png`）：在修复分支上运行同样的内容。N5-01、N5-02、N5-04 各有一张修复前截图，修复后共用一张 `N5-proxy-fix.png`，内容是三个复现脚本加该 PR 的全部回归用例 |
 
 Issue 和 PR 正文中的图片用的是本分支的 raw 链接（`https://raw.githubusercontent.com/yuanyujie1993/jiuwenswarm/handoff/issue-pr-guide/images/...`），fork 是公开仓库，所以直接引用即可，不需要上传附件。如果目标平台不显示外链图片，再按该平台的方式把 `images/` 下的文件作为附件上传，替换掉正文里的链接。
 
@@ -40,10 +59,7 @@ Issue 和 PR 正文中的图片用的是本分支的 raw 链接（`https://raw.g
 | N5-03 | `fix/N5-03-lite-cidr-allowlist` | `28a683d28` | fix(jiuwenbox): reject CIDR ranges and keep public IPv6 hosts in Lite egress allow-list | 5 files, 218 insertions(+), 7 deletions(-) |
 | N5-04 | `fix/N5-proxy-route-lifecycle` | `928c676fd` | fix(jiuwenbox): fix inference privacy proxy route lifecycle | 7 files, 1643 insertions(+), 37 deletions(-) |
 
-分支分两批，基线不同：
-
-- **第一批 7 个**（M01、M03、C03、C06、M05、M11、C10）基于 develop `ff079ac0e`。上游 develop 已经比它多 38 个提交，提 PR 前要先 rebase。
-- **第二批 14 个问题、12 个分支**（N 开头）基于 develop `96e734d91`，即 2026-12-03 上游 develop 的 head，也是 fork 现在的 develop。上游 develop 没有新提交时，可以直接提 PR；有新提交就同样先 rebase。
+**不需要 rebase，直接提 PR，每个分支一个。** 19 个分支各是一个 commit：M、C 开头的 7 个基于 develop `ff079ac0e`，N 开头的 12 个基于 develop `96e734d91`（2026-12-04 上游 develop 的 head）。19 个分支都已逐一验证，可以无冲突合入当前上游 develop `96e734d91`。
 
 每个分支都可以单独合入，顺序任意。改同一文件的几组分支，已经验证过合在一起没有冲突、测试全部通过：
 
@@ -51,14 +67,14 @@ Issue 和 PR 正文中的图片用的是本分支的 raw 链接（`https://raw.g
 - N3-03、N3-04 都改 `jiuwenswarm/runtime/symphony/service.py`。
 - 第二批 12 个分支一起合到 `96e734d91` 上没有冲突，各分支新增的测试全部通过。
 
-后合入的 PR 如果和先合入的发生文本冲突，rebase 后保留双方的改动即可。
+如果之后上游 develop 有新提交，导致平台提示某个 PR 有冲突，停下来向 yuanyujie1993 报告，不要自行 rebase 或改代码。
 
 
-## 二、开始前向 yuanyujie1993 确认（确认不了就停下来问他）
+## 二、开始前向 yuanyujie1993 确认（确认不了就停下来问 yuanyujie1993）
 
 1. **提交平台**：仓库 `AGENTS.md` 要求 PR 面向 `develop`、遵循 `.gitcode/` 模板，模板里的贡献指南链接指向 GitCode（`gitcode.com/openJiuwen`）。GitHub 上的 `openJiuwen-ai/jiuwenswarm` 是 `yuanyujie1993/jiuwenswarm` 的上游（parent）。问清楚 Issue 和 PR 应该提在 GitCode 还是 GitHub。
-2. **身份**：只能用 yuanyujie1993 自己的凭据。GitHub 上 `gh auth status` 必须显示 yuanyujie1993；GitCode 用他本人的 token。不要用其他人的凭据。commit 作者已经是 `yuanyujie1993 <yuanyujie@huawei.com>`，rebase 时保持不变，不要加 `Co-Authored-By`，除非他要求。
-3. **负责人配置**：检视人、合并人分派以及飞书通知，由根目录的 `CODEREVIEWER`、`COMMITTER`、`USER.json` 配置（格式见 `.claude/rules/ownership-files.md`）。如果 `USER.json` 里没有 yuanyujie1993，提醒他找维护者登记。这些 PR 都不修改这三个文件。
+2. **身份**：只能用 yuanyujie1993 自己的凭据。GitHub 上 `gh auth status` 必须显示 yuanyujie1993；GitCode 用 yuanyujie1993 本人的 token。不要用其他人的凭据。commit 作者已经是 `yuanyujie1993 <yuanyujie@huawei.com>`，保持不变，不要加 `Co-Authored-By`，除非 yuanyujie1993 要求。
+3. **负责人配置**：检视人、合并人分派以及飞书通知，由根目录的 `CODEREVIEWER`、`COMMITTER`、`USER.json` 配置（格式见 `.claude/rules/ownership-files.md`）。如果 `USER.json` 里没有 yuanyujie1993，提醒 yuanyujie1993 找维护者登记。这些 PR 都不修改这三个文件。
 
 ## 三、对每个 bug 执行（按 manifest.json 顺序）
 
@@ -68,19 +84,18 @@ Issue 和 PR 正文中的图片用的是本分支的 raw 链接（`https://raw.g
 # 0. 准备（只做一次）
 git remote add yuan-gh https://github.com/yuanyujie1993/jiuwenswarm.git 2>/dev/null || true
 git fetch yuan-gh
-git fetch upstream develop                 # upstream = 第二节确认的上游仓库
 
-# 1. 取分支，rebase 到最新 develop，保持单个 commit
+# 1. 取分支（不要 rebase）
 git switch -c <branch> yuan-gh/<branch>
-git rebase upstream/develop                # 有冲突时按“保持修复语义不变”解决，并记录下来
 
 # 2. 复跑本 PR 新增的回归用例（manifest.json 的 tests 字段），必须全部通过
 uv sync && source .venv/bin/activate
 PYTHONPATH=. JIUWENSWARM_DATA_DIR=$(mktemp -d) python -m pytest <tests...> -q -p no:cacheprovider --no-cov
 # N5 开头的 jiuwenbox 分支：PYTHONPATH=jiuwenbox/src:. （venv 里另装了一份 jiuwenbox，源码路径要放在前面）
 
-# 3. 推到提交平台上 yuanyujie1993 的 fork（rebase 过的分支用 --force-with-lease）
-git push -u <fork 远端> <branch>
+# 3. 提交平台是 GitHub 时跳过这一步（分支已在 yuanyujie1993/jiuwenswarm 上）；
+#    是 GitCode 时，把分支原样推到 yuanyujie1993 在 GitCode 上的 fork
+git push -u <GitCode fork 远端> <branch>
 ```
 
 4. **提 Issue**：用缺陷报告模板（`.gitcode/ISSUE_TEMPLATE.zh/001-bug-report.yml`）。
@@ -94,17 +109,16 @@ git push -u <fork 远端> <branch>
    - 目标分支是上游 `develop`，源分支是 fork 上的同名分支。
    - 标题：`bugs/<ID>/pr-title.txt`。
    - 正文：`bugs/<ID>/pr.md`。先把 `Fixes #<Issue 编号>` 替换成第 4 步拿到的编号（只写数字，链接无效）。
-   - 如果 rebase 有冲突，在正文的 Test Plan 一节补一句，说明冲突怎么解决的。
    - GitHub 上可以用：`gh pr create -R <上游> --base develop --head yuanyujie1993:<branch> --title "$(cat bugs/<ID>/pr-title.txt)" --body-file <替换了 Issue 编号的 pr.md 副本>`。
    - 平台机器人提示 PR 描述不规范时，改好后评论 `/check-pr`。不知道找谁检视时，可以加 `openjiuwen-assistant` 标签。
 6. **出现以下任一情况就停下来，向 yuanyujie1993 报告，不要提交**：
    - 回归用例失败；
-   - rebase 冲突改变了修复的逻辑；
+   - 平台提示 PR 与上游 develop 有冲突；
    - 上游已经有人修了同一个问题，先搜索已有的 Issue 和 PR。
 
 Issue 和 PR 正文不得出现生成工具、会话链接或 `Co-Authored-By` 之类的信息；草稿里已经没有，提交前不要再加。
 
-全部完成后，向 yuanyujie1993 报告：每个 bug 的 Issue 链接、PR 链接、rebase 是否有冲突以及怎么解决的、用例结果。
+全部完成后，向 yuanyujie1993 报告：每个 bug 的 Issue 链接、PR 链接、用例结果。
 
 ## 四、图片说明
 
@@ -113,20 +127,20 @@ Issue 和 PR 正文不得出现生成工具、会话链接或 `Co-Authored-By` �
 - 例外：M03 的复现脚本有意要求提示词里只出现一种角色文本，而首次启动的提示词必须保持不变，所以修复后它仍会报 FAIL。为此 M03 的修复图只列回归用例，原因写在 PR 的已知遗留里。N3-03 也一样：证据记录的那次小写入有意留在事件循环上，复现脚本里 `record_trace` 一行仍报 FAIL，修复图只列回归用例。M05 用的是改过的复现脚本：原版直接改写 `TURN_KEY`，不经过 `on_user_message`；改过的版本走真实的 `on_user_message`。
 - 图里的回归用例数可能比 manifest 的函数数多，因为参数化用例按每组参数单独计数。
 
-## 五、需要改代码时（rebase 冲突、检视意见）必须遵守的约束
+## 五、需要改代码时（检视意见要求修改，且 yuanyujie1993 同意后）必须遵守的约束
 
 1. **系统提示词**：只允许不破坏 prefix cache 的改动，也就是内容固定、只在轮次边界变化；不允许每轮动态修改。
 2. **不能造成上游死锁或性能下降**：不在事件循环上加阻塞 I/O，不在热路径上加嵌套锁。
 3. **不碰有 spec 管辖的模块**：只要文件出现在 `.agents/agent-docs/specs` 某个 spec 的 `files` 列表里，就不能碰，不管 spec 正文是否涉及这块行为。
 4. **不改企业版代码**（`jiuwenswarm/enterprise/**`），企业版行为保持不变。
 5. **不做需要 Windows 验证的改动，不新增前端按钮或其他 UI 控件。**
-6. **一个 bug、一个分支、一个 commit**，只提交和这个 bug 相关的文件。修改后用 `git commit --amend` 和 `git push --force-with-lease`。
+6. **一个分支、一个 commit**，一个分支只修一个问题（N5 代理的三个相关问题按约定合在一个分支），只提交相关文件。修改后用 `git commit --amend` 和 `git push --force-with-lease`。
 7. **测试**：新增 UT 要在 develop 上失败、在修复后通过；改动行和分支的覆盖率保持 100%。
 8. **独立检视**：每次返工后，都要再请一个独立的 reviewer agent 做只读检视，给它代码、bug 描述和上面这些约束，不给你自己的结论。检视提出的风险都解决之后才能推送。遇到含义不明确的错误时，不能删除或覆盖用户的有效数据。
 9. **检视意见超出本 bug 范围**：回复说明，另开 Issue，不要塞进这个 PR。
 10. **仓库规则**：交流使用中文；不运行 ruff、pylint、mypy、prettier 等格式化或静态检查工具；代码注释用英文；用户可见文案要有中英文两版。
 
-关于 B 文档索引：大多数分支带了 B 文档（`.agents/agent-docs/bugfix/...`），但没有改 `INDEX.md`。原因是 `sync_documents.py` 会把 develop 上已经过期的索引整体重排，带进几十行无关改动。rebase 后，如果上游的索引已经是最新的，可以执行 `python .agents/skills/jw-design/scripts/sync_documents.py --document <B 文档路径>`，只保留本条相关的改动；否则保持现状，并在 PR 里说明。
+关于 B 文档索引：大多数分支带了 B 文档（`.agents/agent-docs/bugfix/...`），但没有改 `INDEX.md`。原因是 `sync_documents.py` 会把 develop 上已经过期的索引整体重排，带进几十行无关改动。如果检视人要求更新索引，并且上游的索引已经是最新的，可以执行 `python .agents/skills/jw-design/scripts/sync_documents.py --document <B 文档路径>`，只保留本条相关的改动；否则保持现状。
 
 ## 六、每个 bug 的详细信息（与 bugs/ 目录下的文件内容一致）
 
