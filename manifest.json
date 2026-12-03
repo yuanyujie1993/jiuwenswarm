@@ -56,52 +56,6 @@
     }
   },
   {
-    "id": "C11",
-    "branch": "fix/C11-turn-language-detection",
-    "commit": "7d74bc83f",
-    "base": "ff079ac0e",
-    "pr_title": "fix(session): stop the first turn's language detection from locking the session",
-    "issue_title": "[Bug]: 首轮 query 语言检测（CJK<25% 判 en）把整个会话的框架语言锁死，中文用户首条消息带代码/报错即全程英文，个人版同样生效",
-    "module": "【通用】 单Agent模式",
-    "files": [
-      ".agents/agent-docs/bugfix/jiuwenswarm/enterprise/config/B_20261201_2100_turn-language-follows-query.md",
-      "jiuwenswarm/common/i18n/translate.py",
-      "jiuwenswarm/server/runtime/agent_adapter/interface.py",
-      "tests/unit_tests/agentserver/test_request_language_context.py",
-      "tests/unit_tests/common/test_i18n_translate.py"
-    ],
-    "tests": [
-      "tests/unit_tests/agentserver/test_request_language_context.py::test_single_agent_turn_language_not_locked_to_session_language",
-      "tests/unit_tests/agentserver/test_request_language_context.py::test_single_agent_inconclusive_turn_keeps_session_language",
-      "tests/unit_tests/agentserver/test_request_language_context.py::test_single_agent_inconclusive_turn_without_session_language_uses_preference",
-      "tests/unit_tests/agentserver/test_request_language_context.py::test_single_agent_inconclusive_turn_reads_stored_session_language",
-      "tests/unit_tests/agentserver/test_request_language_context.py::test_personal_first_turn_with_pasted_error_resolves_zh",
-      "tests/unit_tests/common/test_i18n_translate.py::test_detect_query_language_without_cjk_matches_legacy",
-      "tests/unit_tests/common/test_i18n_translate.py::test_detect_query_language_english_with_flow_name_matches_legacy",
-      "tests/unit_tests/common/test_i18n_translate.py::test_detect_query_language_chinese_with_pasted_code_is_zh",
-      "tests/unit_tests/common/test_i18n_translate.py::test_error_tail_stops_at_chinese",
-      "tests/unit_tests/common/test_i18n_translate.py::test_detect_query_language_inline_tokens_keep_legacy_weight",
-      "tests/unit_tests/common/test_i18n_translate.py::test_stack_frame_lines_are_stripped",
-      "tests/unit_tests/common/test_i18n_translate.py::test_prose_lines_are_not_stripped_in_chinese_turns",
-      "tests/unit_tests/common/test_i18n_translate.py::test_detect_query_language_only_reads_the_head_of_chinese_turns",
-      "tests/unit_tests/common/test_i18n_translate.py::test_detect_query_language_without_cjk_in_head_counts_everything",
-      "tests/unit_tests/common/test_i18n_translate.py::test_strip_non_prose_is_linear_on_separator_heavy_input",
-      "tests/unit_tests/common/test_i18n_translate.py::test_detect_query_language_long_tokens_stay_linear",
-      "tests/unit_tests/common/test_i18n_translate.py::test_line_patterns_do_not_backtrack_over_whitespace",
-      "tests/unit_tests/common/test_i18n_translate.py::test_detect_query_language_never_demotes_legacy_zh",
-      "tests/unit_tests/common/test_i18n_translate.py::test_detect_query_language_promotion_threshold",
-      "tests/unit_tests/common/test_i18n_translate.py::test_detect_query_language_is_promote_only_on_random_input"
-    ],
-    "test_files": [
-      "tests/unit_tests/agentserver/test_request_language_context.py",
-      "tests/unit_tests/common/test_i18n_translate.py"
-    ],
-    "images": {
-      "bug": "images/C11-bug.png",
-      "fix": "images/C11-fix.png"
-    }
-  },
-  {
     "id": "C03",
     "branch": "fix/C03-cron-rail-write-memory",
     "commit": "322797e91",

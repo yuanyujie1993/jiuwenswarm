@@ -1,1 +1,0 @@
-fix(session): stop the first turn's language detection from locking the session
