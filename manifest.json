@@ -578,7 +578,7 @@
   {
     "id": "N5-04",
     "branch": "fix/N5-04-proxy-update-keeps-routes-enabled",
-    "commit": "c60f3d1e4",
+    "commit": "f2a3af0a6",
     "base": "96e734d91",
     "pr_title": "fix(jiuwenbox): update proxy routes in place without restarting the listener",
     "issue_title": "[Bug]: 运行中更新任一代理路由（PUT /proxies/{name}）后全局代理重建但未重新启用路由，所有路由仍显示 running 却全部返回 404",
@@ -595,7 +595,10 @@
       "jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py::test_update_while_stopped_does_not_start_listener",
       "jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py::test_update_keeps_listener_and_live_stream_on_other_route",
       "jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py::test_update_resets_cached_tls_context",
-      "jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py::test_update_keeps_route_prefix"
+      "jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py::test_update_keeps_route_prefix",
+      "jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py::test_reused_connection_does_not_reach_old_route_after_update",
+      "jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py::test_update_interrupts_in_flight_stream_on_updated_route",
+      "jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py::test_update_while_connecting_does_not_send_request_to_old_route"
     ],
     "test_files": [
       "jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py"

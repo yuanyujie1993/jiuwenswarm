@@ -38,7 +38,7 @@ Issue 和 PR 正文中的图片用的是本分支的 raw 链接（`https://raw.g
 | N5-01 | `fix/N5-01-proxy-delete-clears-route-state` | `6f9861e92` | fix(jiuwenbox): clear enabled prefix and state when deleting a proxy route | 3 files, 218 insertions(+), 1 deletion(-) |
 | N5-02 | `fix/N5-02-proxy-readd-after-last-delete` | `99f60455e` | fix(jiuwenbox): keep global proxy manageable and bound proxy shutdown | 5 files, 716 insertions(+), 6 deletions(-) |
 | N5-03 | `fix/N5-03-lite-cidr-allowlist` | `28a683d28` | fix(jiuwenbox): reject CIDR ranges and keep public IPv6 hosts in Lite egress allow-list | 5 files, 218 insertions(+), 7 deletions(-) |
-| N5-04 | `fix/N5-04-proxy-update-keeps-routes-enabled` | `c60f3d1e4` | fix(jiuwenbox): update proxy routes in place without restarting the listener | 4 files, 319 insertions(+), 27 deletions(-) |
+| N5-04 | `fix/N5-04-proxy-update-keeps-routes-enabled` | `f2a3af0a6` | fix(jiuwenbox): update proxy routes in place without restarting the listener | 4 files, 517 insertions(+), 27 deletions(-) |
 
 分支分两批，基线不同：
 
@@ -4653,8 +4653,8 @@ Fixes #<Issue 编号>
 
 ## N5-04 · fix(jiuwenbox): update proxy routes in place without restarting the listener
 
-- 分支：`fix/N5-04-proxy-update-keeps-routes-enabled`（GitHub `yuanyujie1993/jiuwenswarm`），commit `c60f3d1e4`，基于 develop `96e734d91`
-- 改动：4 files changed, 319 insertions(+), 27 deletions(-)
+- 分支：`fix/N5-04-proxy-update-keeps-routes-enabled`（GitHub `yuanyujie1993/jiuwenswarm`），commit `f2a3af0a6`，基于 develop `96e734d91`
+- 改动：4 files changed, 517 insertions(+), 27 deletions(-)
 - 改动文件：`.agents/agent-docs/bugfix/jiuwenbox/proxy/B_20261203_2357_proxy-update-keeps-routes-enabled.md`, `jiuwenbox/src/jiuwenbox/proxy/inference_privacy_proxy.py`, `jiuwenbox/src/jiuwenbox/proxy/inference_privacy_proxy_manager.py`, `jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py`
 - Issue 模板“分支 / 模块”建议：`develop` → `【通用】 Sandbox`
 - 本地复核：`PYTHONPATH=jiuwenbox/src:. JIUWENSWARM_DATA_DIR=$(mktemp -d) .venv/bin/python -m pytest jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py -q -p no:cacheprovider --no-cov`
@@ -4850,7 +4850,7 @@ Problem: PUT /api/v1/proxies/{name} on a running inference privacy proxy left ev
 
 Root cause: update_proxy stopped the listener and built a new InferencePrivacyProxy whose enabled-route set starts empty, and never re-enabled the routes whose route_states were RUNNING.
 
-Fix: replace the route object in the shared config and drop its cached TLS context instead of restarting. The live listener matches routes per new connection, so new connections use the updated route at once, the enabled set (keyed by the unchanged prefix) stays correct, and other routes and their in-flight requests are untouched. update_proxy keeps the route prefix and never changes the listen address, so no update needs a restart.
+Fix: replace the route object in the shared config instead of restarting. The live listener matches routes per new connection, so new connections use the updated route at once and the enabled set (keyed by the unchanged prefix) stays correct. The proxy is a raw byte tunnel after the first request, so connections already bound to the updated prefix would keep reaching the old upstream with the old key: the proxy now records each tunnel's prefix and writers, and the update drops the route's cached TLS context and closes that route's connections only; other routes and their in-flight requests are untouched. A tunnel's upstream writer is now closed when the tunnel ends. update_proxy keeps the route prefix and never changes the listen address, so no update needs a restart.
 
 ---
 
@@ -4862,8 +4862,8 @@ Fixes #<Issue 编号>
 **Test Plan and Test result：What scenarios were tested, and what were the verification results（Function, performance, reliability, etc.）**：
 
 - 测试文件：`jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py`
-- 结果：6 个通过（5 个在修复前失败）；更新路由不再重启监听：其它路由上有流式响应时 PUT 约 0.01s 返回，流完整结束，被更新路由的新连接立即使用新 key（develop 会挂起到流结束，之后所有路由都被禁用）；更新 `skip_cert_verify` 后 TLS 上下文重建；与修改同一文件的另外两个代理路由修复合并后随机并发测试 0 违规；改动行与分支覆盖 100%；复现脚本 通过。
-- 已知遗留：已建立的连接继续使用旧路由配置直到结束；`update_proxy` 原本就保留原 prefix，本 PR 不改变这一点。
+- 结果：9 个通过（8 个在修复前失败）；更新路由不再重启监听：其它路由上有流式响应时 PUT 立即返回，流完整结束；被更新路由的新连接立即使用新 target 和 key；跨 PUT 复用的旧 keep-alive 连接被关闭，旧上游 0 命中；前缀相近的路由（如 `/ab`）不受影响；更新 `skip_cert_verify` 后 TLS 上下文重建；与修改同一文件的另外两个代理路由修复合并后随机并发测试中更新后发往旧上游的请求为 0；`-X dev` 下无 ResourceWarning；改动行与分支覆盖 100%；复现脚本 通过。
+- 已知遗留：行为变化：代理按连接选择路由后只转发字节，无法识别请求边界，所以更新一条路由时会关闭这条路由已有的连接，其上正在进行的请求（含流式响应）会被中断，客户端需重新建连；其它路由不受影响。删除路由的流程目前不关闭该路由已有的连接（develop 既有，另行处理）
 
 修复后在本分支上运行同样的复现脚本与新增回归用例：
 
