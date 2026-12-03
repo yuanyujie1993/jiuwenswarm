@@ -1,6 +1,6 @@
 # JiuwenSwarm 缺陷修复：Issue 与 PR 提交手册（给 yuanyujie1993 的 agent）
 
-本手册写给代表 yuanyujie1993 工作的 agent。你的任务是：为下列 21 个已完成的缺陷修复，各提一个 Issue，再提一个关联该 Issue 的 PR。修复代码已经写好，并通过了独立检视，你**不需要也不应该修改修复代码**，除非 rebase 冲突或检视意见要求修改，这时遵守第五节。
+本手册写给代表 yuanyujie1993 工作的 agent。你的任务是：为下列 21 个已完成的缺陷修复提 Issue 和 PR：每个问题一个 Issue，共 21 个；PR 共 19 个。其中 N5-01、N5-02、N5-04 是同一模块（jiuwenbox 推理隐私代理的路由生命周期）的三个相关问题，合在一个 PR 里提交（分支 `fix/N5-proxy-route-lifecycle`），这个 PR 关联这三个 Issue；其余每个 PR 关联一个 Issue。修复代码已经写好，并通过了独立检视，你**不需要也不应该修改修复代码**，除非 rebase 冲突或检视意见要求修改，这时遵守第五节。
 
 本分支（`handoff/issue-pr-guide`）的内容：
 
@@ -9,7 +9,7 @@
 | `README.md` | 本手册 |
 | `manifest.json` | 每个 bug 的机器可读信息：分支、commit、改动文件、新增用例、Issue 模块、图片链接 |
 | `bugs/<ID>/issue-title.txt`、`bugs/<ID>/issue.md` | Issue 标题和正文。正文按缺陷报告模板的字段顺序写好（issue处理人、分支 / 模块、Checklist、问题详细描述、环境信息、其他辅助信息、版本信息），包含最小复现脚本和修复前的截图 |
-| `bugs/<ID>/pr-title.txt`、`bugs/<ID>/pr.md` | PR 标题和正文（按 `.gitcode/PULL_REQUEST_TEMPLATE.zh-CN.md` 填好），正文已经引用了修复后的图片 |
+| `bugs/<ID>/pr-title.txt`、`bugs/<ID>/pr.md`（N5-01、N5-02、N5-04 共用 `bugs/N5-proxy/`） | PR 标题和正文（按 `.gitcode/PULL_REQUEST_TEMPLATE.zh-CN.md` 填好），正文已经引用了修复后的图片 |
 | `images/<ID>-bug.png`、`images/<ID>-fix.png` | 终端截图。修复前：在 develop 上运行复现脚本和本 PR 新增的回归用例；修复后：在修复分支上运行同样的内容 |
 
 Issue 和 PR 正文中的图片用的是本分支的 raw 链接（`https://raw.githubusercontent.com/yuanyujie1993/jiuwenswarm/handoff/issue-pr-guide/images/...`），fork 是公开仓库，所以直接引用即可，不需要上传附件。如果目标平台不显示外链图片，再按该平台的方式把 `images/` 下的文件作为附件上传，替换掉正文里的链接。
@@ -35,22 +35,21 @@ Issue 和 PR 正文中的图片用的是本分支的 raw 链接（`https://raw.g
 | N4-01 | `fix/N4-01-rea-install-single-runner` | `03c047255` | fix(rea): start a single runner for concurrent install requests | 3 files, 247 insertions(+), 2 deletions(-) |
 | N4-03 | `fix/N4-03-auto-harness-token-file-mode` | `0a67318e6` | fix(config): store auto-harness config with owner-only permissions | 3 files, 153 insertions(+) |
 | N4-04 | `fix/N4-04-config-sync-failure-reload` | `fef08958e` | fix(config): reload committed YAML switches when TUI models sync fails | 3 files, 168 insertions(+), 27 deletions(-) |
-| N5-01 | `fix/N5-01-proxy-delete-clears-route-state` | `6f9861e92` | fix(jiuwenbox): clear enabled prefix and state when deleting a proxy route | 3 files, 218 insertions(+), 1 deletion(-) |
-| N5-02 | `fix/N5-02-proxy-readd-after-last-delete` | `99f60455e` | fix(jiuwenbox): keep global proxy manageable and bound proxy shutdown | 5 files, 716 insertions(+), 6 deletions(-) |
+| N5-01 | `fix/N5-proxy-route-lifecycle` | `928c676fd` | fix(jiuwenbox): fix inference privacy proxy route lifecycle | 7 files, 1643 insertions(+), 37 deletions(-) |
+| N5-02 | `fix/N5-proxy-route-lifecycle` | `928c676fd` | fix(jiuwenbox): fix inference privacy proxy route lifecycle | 7 files, 1643 insertions(+), 37 deletions(-) |
 | N5-03 | `fix/N5-03-lite-cidr-allowlist` | `28a683d28` | fix(jiuwenbox): reject CIDR ranges and keep public IPv6 hosts in Lite egress allow-list | 5 files, 218 insertions(+), 7 deletions(-) |
-| N5-04 | `fix/N5-04-proxy-update-keeps-routes-enabled` | `f2a3af0a6` | fix(jiuwenbox): update proxy routes in place without restarting the listener | 4 files, 517 insertions(+), 27 deletions(-) |
+| N5-04 | `fix/N5-proxy-route-lifecycle` | `928c676fd` | fix(jiuwenbox): fix inference privacy proxy route lifecycle | 7 files, 1643 insertions(+), 37 deletions(-) |
 
 分支分两批，基线不同：
 
 - **第一批 7 个**（M01、M03、C03、C06、M05、M11、C10）基于 develop `ff079ac0e`。上游 develop 已经比它多 38 个提交，提 PR 前要先 rebase。
-- **第二批 14 个**（N 开头）基于 develop `96e734d91`，即 2026-12-03 上游 develop 的 head，也是 fork 现在的 develop。上游 develop 没有新提交时，可以直接提 PR；有新提交就同样先 rebase。
+- **第二批 14 个问题、12 个分支**（N 开头）基于 develop `96e734d91`，即 2026-12-03 上游 develop 的 head，也是 fork 现在的 develop。上游 develop 没有新提交时，可以直接提 PR；有新提交就同样先 rebase。
 
 每个分支都可以单独合入，顺序任意。改同一文件的几组分支，已经验证过合在一起没有冲突、测试全部通过：
 
-- N5-01、N5-02、N5-04 都改 `jiuwenbox/src/jiuwenbox/proxy/inference_privacy_proxy_manager.py`。三者合并后，三个复现脚本都通过，随机生命周期测试 0 违规。
 - N4-03、N4-04 都改 `jiuwenswarm/common/config_panel/tui_models_handlers.py`。
 - N3-03、N3-04 都改 `jiuwenswarm/runtime/symphony/service.py`。
-- 第二批 14 个分支一起合到 `96e734d91` 上没有冲突，各分支新增的测试全部通过。
+- 第二批 12 个分支一起合到 `96e734d91` 上没有冲突，各分支新增的测试全部通过。
 
 后合入的 PR 如果和先合入的发生文本冲突，rebase 后保留双方的改动即可。
 
@@ -62,6 +61,8 @@ Issue 和 PR 正文中的图片用的是本分支的 raw 链接（`https://raw.g
 3. **负责人配置**：检视人、合并人分派以及飞书通知，由根目录的 `CODEREVIEWER`、`COMMITTER`、`USER.json` 配置（格式见 `.claude/rules/ownership-files.md`）。如果 `USER.json` 里没有 yuanyujie1993，提醒他找维护者登记。这些 PR 都不修改这三个文件。
 
 ## 三、对每个 bug 执行（按 manifest.json 顺序）
+
+**N5-01、N5-02、N5-04 的做法**：先按第 4 步分别提这三个 Issue，记下编号；再只提一个 PR（分支 `fix/N5-proxy-route-lifecycle`，标题和正文在 `bugs/N5-proxy/`），把正文里的 `Issue 编号 1/2/3` 依次替换成 N5-01、N5-02、N5-04 的 Issue 编号。manifest 里这三条的 `pr_dir` 都是 `bugs/N5-proxy`。
 
 ```bash
 # 0. 准备（只做一次）
@@ -75,8 +76,8 @@ git rebase upstream/develop                # 有冲突时按“保持修复语�
 
 # 2. 复跑本 PR 新增的回归用例（manifest.json 的 tests 字段），必须全部通过
 uv sync && source .venv/bin/activate
-PYTHONPATH=. JIUWENSWARM_DATA_DIR=$(mktemp -d) python -m pytest <tests...>
-# N5 开头的 jiuwenbox 分支：PYTHONPATH=jiuwenbox/src:. （venv 里另装了一份 jiuwenbox，源码路径要放在前面） -q -p no:cacheprovider --no-cov
+PYTHONPATH=. JIUWENSWARM_DATA_DIR=$(mktemp -d) python -m pytest <tests...> -q -p no:cacheprovider --no-cov
+# N5 开头的 jiuwenbox 分支：PYTHONPATH=jiuwenbox/src:. （venv 里另装了一份 jiuwenbox，源码路径要放在前面）
 
 # 3. 推到提交平台上 yuanyujie1993 的 fork（rebase 过的分支用 --force-with-lease）
 git push -u <fork 远端> <branch>
@@ -130,7 +131,7 @@ Issue 和 PR 正文不得出现生成工具、会话链接或 `Co-Authored-By` �
 ## 六、每个 bug 的详细信息（与 bugs/ 目录下的文件内容一致）
 
 
-## M01 · fix(swarm): keep queued continuations behind the run that owns the session
+## M01 · [Bug]: 取消排队中的续跑会放行其后的续跑，与仍在运行的前序任务并发占用同一私有会话
 
 - 分支：`fix/M01-queued-continuation-cancel`（GitHub `yuanyujie1993/jiuwenswarm`），commit `1167d7e98`，基于 develop `ff079ac0e`
 - 改动：2 files changed, 142 insertions(+), 3 deletions(-)
@@ -427,7 +428,7 @@ Fixes #<Issue 编号>
 ````
 
 
-## M03 · fix(swarm): supersede the baked role text when a reused instance changes role
+## M03 · [Bug]: 复用组织实例时首轮烘焙进 leader prompt 的角色文本与 enable_organization 不随角色重置，换 Owner 后指令互相矛盾
 
 - 分支：`fix/M03-reused-instance-role-prompt`（GitHub `yuanyujie1993/jiuwenswarm`），commit `d47ab9d13`，基于 develop `ff079ac0e`
 - 改动：2 files changed, 567 insertions(+)
@@ -764,7 +765,7 @@ Fixes #<Issue 编号>
 ````
 
 
-## C03 · fix(cron): stop CronStorageRail treating write_memory as an external write
+## C03 · [Bug]: CronStorageRail 前缀匹配把 write_memory 误判为外部写工具，沙箱模式下定时任务无法写记忆
 
 - 分支：`fix/C03-cron-rail-write-memory`（GitHub `yuanyujie1993/jiuwenswarm`），commit `322797e91`，基于 develop `ff079ac0e`
 - 改动：3 files changed, 73 insertions(+), 1 deletion(-)
@@ -985,7 +986,7 @@ Fixes #<Issue 编号>
 ````
 
 
-## C06 · fix(memory): resolve the memory plugin root from the data root
+## C06 · [Bug]: 自定义记忆插件目录写死 Path.home()/.jiuwenswarm，忽略 JIUWENSWARM_DATA_DIR / JIUWENSWARM_HOME
 
 - 分支：`fix/C06-memory-plugin-root`（GitHub `yuanyujie1993/jiuwenswarm`），commit `d092744d3`，基于 develop `ff079ac0e`
 - 改动：6 files changed, 150 insertions(+), 11 deletions(-)
@@ -1192,7 +1193,7 @@ Fixes #<Issue 编号>
 ````
 
 
-## M05 · fix(swarm): reset group policy flags when a new group message is consumed
+## M05 · [Bug]: GroupTaskPolicyRail 的 _delegated / _organization_decision 只在 invocation 开始时重置，同一 invocation 内后续群消息继承上一条的标志
 
 - 分支：`fix/M05-policy-flags-per-message`（GitHub `yuanyujie1993/jiuwenswarm`），commit `3d394cd2e`，基于 develop `ff079ac0e`
 - 改动：4 files changed, 147 insertions(+), 1 deletion(-)
@@ -1502,7 +1503,7 @@ Fixes #<Issue 编号>
 ````
 
 
-## M11 · fix(tools): declare the acp_chat singleton stateless
+## M11 · [Bug]: code_extra_tools 返回的 acp_chat 单例未标记 stateless，多成员共享 card id 被改写，一个成员收尾后其它成员的 acp_chat 失效
 
 - 分支：`fix/M11-acp-chat-stateless`（GitHub `yuanyujie1993/jiuwenswarm`），commit `ae2b8f130`，基于 develop `ff079ac0e`
 - 改动：4 files changed, 143 insertions(+)
@@ -1726,7 +1727,7 @@ Fixes #<Issue 编号>
 ````
 
 
-## C10 · fix(agent-adapter): resolve personal-edition model selection against live config
+## C10 · [Bug]: resolve_selection 改用 configure() 时的配置快照解析模型，改模型/新增模型后在未重跑 configure 的 adapter 上解析到旧配置或报 unknown model_id
 
 - 分支：`fix/C10-resolve-selection-live-config`（GitHub `yuanyujie1993/jiuwenswarm`），commit `11353c157`，基于 develop `ff079ac0e`
 - 改动：3 files changed, 103 insertions(+), 1 deletion(-)
@@ -1964,7 +1965,7 @@ Fixes #<Issue 编号>
 ````
 
 
-## N1-01 · fix(runtime): move expert batch session metadata I/O off the event loop
+## N1-01 · [Bug]: 批量邀请专家团在事件循环上同步读写会话元数据
 
 - 分支：`fix/N1-01-expert-batch-metadata-off-loop`（GitHub `yuanyujie1993/jiuwenswarm`），commit `f234fd74a`，基于 develop `96e734d91`
 - 改动：3 files changed, 306 insertions(+), 17 deletions(-)
@@ -2171,7 +2172,7 @@ Fixes #<Issue 编号>
 ````
 
 
-## N2-01 · fix(tools): report original line numbers in diff_files when ignoring blank lines
+## N2-01 · [Bug]: diff_files 在 ignore_blank_lines=true 时输出的行号不是文件真实行号
 
 - 分支：`fix/N2-01-diff-ignore-blank-line-numbers`（GitHub `yuanyujie1993/jiuwenswarm`），commit `7c7b18179`，基于 develop `96e734d91`
 - 改动：3 files changed, 258 insertions(+), 13 deletions(-)
@@ -2357,7 +2358,7 @@ Fixes #<Issue 编号>
 ````
 
 
-## N2-02 · fix(tools): keep user todo descriptions with separator lines intact
+## N2-02 · [Bug]: user_todos 描述含 '---' 行或标题含换行时被截断，下一次写入永久丢失
 
 - 分支：`fix/N2-02-user-todos-separator-data-loss`（GitHub `yuanyujie1993/jiuwenswarm`），commit `87b7ad2fe`，基于 develop `96e734d91`
 - 改动：3 files changed, 205 insertions(+), 12 deletions(-)
@@ -2548,7 +2549,7 @@ Fixes #<Issue 编号>
 ````
 
 
-## N2-04 · fix(tools): keep read_spreadsheet row range and paging hint when truncating
+## N2-04 · [Bug]: read_spreadsheet 超出 max_chars 截断后仍声称显示整页且丢失翻页提示，导致行被静默跳过
 
 - 分支：`fix/N2-04-spreadsheet-truncation-rows`（GitHub `yuanyujie1993/jiuwenswarm`），commit `0fb0db6a9`，基于 develop `96e734d91`
 - 改动：3 files changed, 404 insertions(+), 32 deletions(-)
@@ -2741,7 +2742,7 @@ Fixes #<Issue 编号>
 ````
 
 
-## N3-01 · fix(runtime): release stream producer when consumer leaves a full buffer
+## N3-01 · [Bug]: 流式消费方在缓冲区满时断开，被取消的 producer 永久阻塞在终止标记 put 上，会话聊天通道被卡死
 
 - 分支：`fix/N3-01-stream-close-full-buffer-lane`（GitHub `yuanyujie1993/jiuwenswarm`），commit `f1604c9a3`，基于 develop `96e734d91`
 - 改动：3 files changed, 298 insertions(+), 2 deletions(-)
@@ -2950,7 +2951,7 @@ Fixes #<Issue 编号>
 ````
 
 
-## N3-03 · fix(symphony): hash skillpack evidence members off the event loop
+## N3-03 · [Bug]: submit_evolution_and_notify 在事件循环上同步哈希成员技能全部文件并 fsync 写入，阻塞整个 AgentServer
 
 - 分支：`fix/N3-03-symphony-snapshot-off-loop`（GitHub `yuanyujie1993/jiuwenswarm`），commit `82ff853e2`，基于 develop `96e734d91`
 - 改动：3 files changed, 136 insertions(+), 9 deletions(-)
@@ -3208,7 +3209,7 @@ Fixes #<Issue 编号>
 ````
 
 
-## N3-04 · fix(symphony): localize the skillpack offer confirmation card
+## N3-04 · [Bug]: 技能包推荐确认卡片（chat.ask_user_question）文案硬编码中文，英文用户看到中文标题、选项和说明
 
 - 分支：`fix/N3-04-skillpack-offer-card-i18n`（GitHub `yuanyujie1993/jiuwenswarm`），commit `10848dcb8`，基于 develop `96e734d91`
 - 改动：5 files changed, 213 insertions(+), 16 deletions(-)
@@ -3388,7 +3389,7 @@ Fixes #<Issue 编号>
 ````
 
 
-## N4-01 · fix(rea): start a single runner for concurrent install requests
+## N4-01 · [Bug]: 并发 rea.base.install 请求会为同一个安装任务启动两个 runner
 
 - 分支：`fix/N4-01-rea-install-single-runner`（GitHub `yuanyujie1993/jiuwenswarm`），commit `03c047255`，基于 develop `96e734d91`
 - 改动：3 files changed, 247 insertions(+), 2 deletions(-)
@@ -3595,7 +3596,7 @@ Fixes #<Issue 编号>
 ````
 
 
-## N4-03 · fix(config): store auto-harness config with owner-only permissions
+## N4-03 · [Bug]: TUI 保存的 GitCode Access Token 以 0644 明文写入 auto-harness/config.yaml
 
 - 分支：`fix/N4-03-auto-harness-token-file-mode`（GitHub `yuanyujie1993/jiuwenswarm`），commit `0a67318e6`，基于 develop `96e734d91`
 - 改动：3 files changed, 153 insertions(+)
@@ -3763,7 +3764,7 @@ Fixes #<Issue 编号>
 ````
 
 
-## N4-04 · fix(config): reload committed YAML switches when TUI models sync fails
+## N4-04 · [Bug]: TUI config.set 同步 models/embed 失败时，已写入 config.yaml 的开关不会触发 AgentServer 热重载
 
 - 分支：`fix/N4-04-config-sync-failure-reload`（GitHub `yuanyujie1993/jiuwenswarm`），commit `fef08958e`，基于 develop `96e734d91`
 - 改动：3 files changed, 168 insertions(+), 27 deletions(-)
@@ -3978,11 +3979,11 @@ Fixes #<Issue 编号>
 ````
 
 
-## N5-01 · fix(jiuwenbox): clear enabled prefix and state when deleting a proxy route
+## N5-01 · [Bug]: 删除代理路由不清理运行态启用集合与 route_states，同名重建的路由显示 stopped 却立即转发（带新 key），且已删路由阻止全局监听停止
 
-- 分支：`fix/N5-01-proxy-delete-clears-route-state`（GitHub `yuanyujie1993/jiuwenswarm`），commit `6f9861e92`，基于 develop `96e734d91`
-- 改动：3 files changed, 218 insertions(+), 1 deletion(-)
-- 改动文件：`.agents/agent-docs/bugfix/jiuwenbox/proxy/B_20261203_2358_proxy-delete-clears-route-state.md`, `jiuwenbox/src/jiuwenbox/proxy/inference_privacy_proxy_manager.py`, `jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py`
+- 分支：`fix/N5-proxy-route-lifecycle`（GitHub `yuanyujie1993/jiuwenswarm`），commit `928c676fd`，基于 develop `96e734d91`
+- 改动：7 files changed, 1643 insertions(+), 37 deletions(-)
+- 改动文件：`.agents/agent-docs/bugfix/jiuwenbox/proxy/B_20261204_0538_proxy-route-lifecycle.md`, `jiuwenbox/src/jiuwenbox/proxy/inference_privacy_proxy.py`, `jiuwenbox/src/jiuwenbox/proxy/inference_privacy_proxy_manager.py`, `jiuwenbox/tests/unit/test_inference_privacy_proxy_stop.py`, `jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py`, `jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py`, `jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py`
 - Issue 模板“分支 / 模块”建议：`develop` → `【通用】 Sandbox`
 - 本地复核：`PYTHONPATH=jiuwenbox/src:. JIUWENSWARM_DATA_DIR=$(mktemp -d) .venv/bin/python -m pytest jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py -q -p no:cacheprovider --no-cov`
 
@@ -4178,62 +4179,16 @@ if __name__ == "__main__":
 develop `96e734d91`
 
 
-### PR 标题
+### PR
 
-```text
-fix(jiuwenbox): clear enabled prefix and state when deleting a proxy route
-```
-
-### PR 正文（`bugs/N5-01/pr.md`）
-
-````markdown
-**What type of PR is this?**
-/kind bug
-
----
-
-**What does this PR do / why do we need it**:
-
-Problem: after deleting a running route, a route re-created under the same prefix reported stopped but already forwarded traffic with its new api_key, and stopping every remaining route no longer stopped the global listener.
-
-Root cause: delete_proxy only removed the route from config.routes. The live proxy shares that config and kept the prefix in its enabled set, and route_states kept counting the deleted route as RUNNING.
-
-Fix: disable the removed prefix on the live proxy and drop its route state. The listener is not stopped inside delete_proxy, since awaiting proxy.stop() under the manager lock can block on idle keep-alive client connections.
-
----
-
-**Which issue(s) this PR fixes**:
-Fixes #<Issue 编号>
-
----
-
-**Test Plan and Test result：What scenarios were tested, and what were the verification results（Function, performance, reliability, etc.）**：
-
-- 测试文件：`jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py`
-- 结果：6 个通过（4 个在修复前失败）；与修改同一文件的另外两个代理路由修复合并后，随机生命周期测试串行与并发各 150 组 0 违规；改动行与分支覆盖 100%；复现脚本 通过。
-- 已知遗留：删除唯一 running 路由、其余已停止时监听保留，但不转发、不注入 key（与 develop 一致）。
-
-修复后在本分支上运行同样的复现脚本与新增回归用例：
-
-![N5-01 修复后](https://raw.githubusercontent.com/yuanyujie1993/jiuwenswarm/handoff/issue-pr-guide/images/N5-01-fix.png)
-
----
-
-**Self-checklist**:
-
-+ - [x] **设计**：缺陷修复，无独立设计方案；修复记录见随 PR 提交的 B 文档
-+ - [x] **测试**：新增 UT 随本 PR 上库，改动行与分支覆盖 100%
-+ - [x] **验证**：上方列出了修复前失败、修复后通过的证据
-+ - [ ] **接口**：不涉及对外接口变更
-+ - [ ] **文档**：不涉及官网文档
-````
+与同模块另外两个问题合在一个 PR 中提交，PR 标题和正文见 `bugs/N5-proxy/`（本手册“N5-proxy · 合并 PR”一节）。
 
 
-## N5-02 · fix(jiuwenbox): keep global proxy manageable and bound proxy shutdown
+## N5-02 · [Bug]: 删除最后一条代理路由会销毁全局代理并丢失 listen_port，之后 POST /proxies 恒返回 503，只能重启服务恢复
 
-- 分支：`fix/N5-02-proxy-readd-after-last-delete`（GitHub `yuanyujie1993/jiuwenswarm`），commit `99f60455e`，基于 develop `96e734d91`
-- 改动：5 files changed, 716 insertions(+), 6 deletions(-)
-- 改动文件：`.agents/agent-docs/bugfix/jiuwenbox/proxy/B_20261203_2359_proxy-readd-after-last-delete.md`, `jiuwenbox/src/jiuwenbox/proxy/inference_privacy_proxy.py`, `jiuwenbox/src/jiuwenbox/proxy/inference_privacy_proxy_manager.py`, `jiuwenbox/tests/unit/test_inference_privacy_proxy_stop.py`, `jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py`
+- 分支：`fix/N5-proxy-route-lifecycle`（GitHub `yuanyujie1993/jiuwenswarm`），commit `928c676fd`，基于 develop `96e734d91`
+- 改动：7 files changed, 1643 insertions(+), 37 deletions(-)
+- 改动文件：`.agents/agent-docs/bugfix/jiuwenbox/proxy/B_20261204_0538_proxy-route-lifecycle.md`, `jiuwenbox/src/jiuwenbox/proxy/inference_privacy_proxy.py`, `jiuwenbox/src/jiuwenbox/proxy/inference_privacy_proxy_manager.py`, `jiuwenbox/tests/unit/test_inference_privacy_proxy_stop.py`, `jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py`, `jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py`, `jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py`
 - Issue 模板“分支 / 模块”建议：`develop` → `【通用】 Sandbox`
 - 本地复核：`PYTHONPATH=jiuwenbox/src:. JIUWENSWARM_DATA_DIR=$(mktemp -d) .venv/bin/python -m pytest jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py jiuwenbox/tests/unit/test_inference_privacy_proxy_stop.py -q -p no:cacheprovider --no-cov`
 
@@ -4381,58 +4336,12 @@ if __name__ == "__main__":
 develop `96e734d91`
 
 
-### PR 标题
+### PR
 
-```text
-fix(jiuwenbox): keep global proxy manageable and bound proxy shutdown
-```
-
-### PR 正文（`bugs/N5-02/pr.md`）
-
-````markdown
-**What type of PR is this?**
-/kind bug
-
----
-
-**What does this PR do / why do we need it**:
-
-Problem: with the inference privacy proxy enabled by policy, deleting the only route, or starting with no valid routes, made every proxy management call, including POST /api/v1/proxies, return 503 until jiuwenbox was restarted. Stopping the listener (stop_proxy, update_proxy, deleting the last route) also hung while holding the manager lock whenever a client kept an idle keep-alive connection or a response was still streaming.
-
-Root cause: delete_proxy removed the global proxy instance when no routes remained and load_from_policy created none without valid routes, losing the policy listen_host/listen_port that is only read at startup; the REST layer treats a missing instance as an unstarted service. InferencePrivacyProxy.stop() awaited Server.wait_closed(), which waits for connection handlers that only finish on client EOF.
-
-Fix: keep the global instance (stopped, routes and runtime state reset) when the last route is deleted, and create an empty stopped instance when the policy enables the proxy without valid routes; a proxy that is not configured still returns 503. The proxy now tracks its connection handlers and client/upstream writers; stop() closes the listening socket, aborts every tracked connection, and waits for handlers with a bounded timeout, cancelling any that remain. Connections accepted right before stop() are dropped. A stopped listener therefore never keeps forwarding, and stop() always returns promptly.
-
----
-
-**Which issue(s) this PR fixes**:
-Fixes #<Issue 编号>
-
----
-
-**Test Plan and Test result：What scenarios were tested, and what were the verification results（Function, performance, reliability, etc.）**：
-
-- 测试文件：`jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py`, `jiuwenbox/tests/unit/test_inference_privacy_proxy_stop.py`
-- 结果：20 个通过（17 个在修复前失败）；删除最后一条路由后可以重新添加并启动；policy 启用但没有有效路由时 POST 返回 201；有空闲长连接或流式响应时，stop 和删除最后一条路由在约 1s 内返回（develop 会一直挂起并持有 manager 锁）；随机并发生命周期测试 0 违规；jiuwenbox 已有测试结果与 develop 相同；改动行与分支覆盖 100%；复现脚本 通过。
-- 已知遗留：行为变化：stop 最后一条启用的路由、删除最后一条路由或服务退出时，会中断该监听上正在进行的请求（含流式响应），关停最长约 2s。路由更新不重启监听的修复合入之前，update 仍会重启监听，因此也会中断其它路由上的请求。
-
-修复后在本分支上运行同样的复现脚本与新增回归用例：
-
-![N5-02 修复后](https://raw.githubusercontent.com/yuanyujie1993/jiuwenswarm/handoff/issue-pr-guide/images/N5-02-fix.png)
-
----
-
-**Self-checklist**:
-
-+ - [x] **设计**：缺陷修复，无独立设计方案；修复记录见随 PR 提交的 B 文档
-+ - [x] **测试**：新增 UT 随本 PR 上库，改动行与分支覆盖 100%
-+ - [x] **验证**：上方列出了修复前失败、修复后通过的证据
-+ - [ ] **接口**：不涉及对外接口变更
-+ - [ ] **文档**：不涉及官网文档
-````
+与同模块另外两个问题合在一个 PR 中提交，PR 标题和正文见 `bugs/N5-proxy/`（本手册“N5-proxy · 合并 PR”一节）。
 
 
-## N5-03 · fix(jiuwenbox): reject CIDR ranges and keep public IPv6 hosts in Lite egress allow-list
+## N5-03 · [Bug]: Lite runtime 把 egress.allowed_ips 的 CIDR 截成网络地址单点、IPv6 条目静默丢弃，沙箱创建成功但允许的网段实际不可达
 
 - 分支：`fix/N5-03-lite-cidr-allowlist`（GitHub `yuanyujie1993/jiuwenswarm`），commit `28a683d28`，基于 develop `96e734d91`
 - 改动：5 files changed, 218 insertions(+), 7 deletions(-)
@@ -4651,11 +4560,11 @@ Fixes #<Issue 编号>
 ````
 
 
-## N5-04 · fix(jiuwenbox): update proxy routes in place without restarting the listener
+## N5-04 · [Bug]: 运行中更新任一代理路由（PUT /proxies/{name}）后全局代理重建但未重新启用路由，所有路由仍显示 running 却全部返回 404
 
-- 分支：`fix/N5-04-proxy-update-keeps-routes-enabled`（GitHub `yuanyujie1993/jiuwenswarm`），commit `f2a3af0a6`，基于 develop `96e734d91`
-- 改动：4 files changed, 517 insertions(+), 27 deletions(-)
-- 改动文件：`.agents/agent-docs/bugfix/jiuwenbox/proxy/B_20261203_2357_proxy-update-keeps-routes-enabled.md`, `jiuwenbox/src/jiuwenbox/proxy/inference_privacy_proxy.py`, `jiuwenbox/src/jiuwenbox/proxy/inference_privacy_proxy_manager.py`, `jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py`
+- 分支：`fix/N5-proxy-route-lifecycle`（GitHub `yuanyujie1993/jiuwenswarm`），commit `928c676fd`，基于 develop `96e734d91`
+- 改动：7 files changed, 1643 insertions(+), 37 deletions(-)
+- 改动文件：`.agents/agent-docs/bugfix/jiuwenbox/proxy/B_20261204_0538_proxy-route-lifecycle.md`, `jiuwenbox/src/jiuwenbox/proxy/inference_privacy_proxy.py`, `jiuwenbox/src/jiuwenbox/proxy/inference_privacy_proxy_manager.py`, `jiuwenbox/tests/unit/test_inference_privacy_proxy_stop.py`, `jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py`, `jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py`, `jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py`
 - Issue 模板“分支 / 模块”建议：`develop` → `【通用】 Sandbox`
 - 本地复核：`PYTHONPATH=jiuwenbox/src:. JIUWENSWARM_DATA_DIR=$(mktemp -d) .venv/bin/python -m pytest jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py -q -p no:cacheprovider --no-cov`
 
@@ -4830,13 +4739,26 @@ if __name__ == "__main__":
 develop `96e734d91`
 
 
+### PR
+
+与同模块另外两个问题合在一个 PR 中提交，PR 标题和正文见 `bugs/N5-proxy/`（本手册“N5-proxy · 合并 PR”一节）。
+
+
+## N5-proxy · 合并 PR：fix(jiuwenbox): fix inference privacy proxy route lifecycle
+
+- 覆盖：N5-01、N5-02、N5-04 三个 Issue（按这个顺序对应 PR 正文里的 `Issue 编号 1/2/3`）
+- 分支：`fix/N5-proxy-route-lifecycle`（GitHub `yuanyujie1993/jiuwenswarm`），单个 commit `928c676fd`，基于 develop `96e734d91`
+- 改动：7 files changed, 1643 insertions(+), 37 deletions(-)
+- 改动文件：`.agents/agent-docs/bugfix/jiuwenbox/proxy/B_20261204_0538_proxy-route-lifecycle.md`, `jiuwenbox/src/jiuwenbox/proxy/inference_privacy_proxy.py`, `jiuwenbox/src/jiuwenbox/proxy/inference_privacy_proxy_manager.py`, `jiuwenbox/tests/unit/test_inference_privacy_proxy_stop.py`, `jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py`, `jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py`, `jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py`
+- 本地复核：`PYTHONPATH=jiuwenbox/src:. JIUWENSWARM_DATA_DIR=$(mktemp -d) .venv/bin/python -m pytest jiuwenbox/tests/unit/test_inference_privacy_proxy_stop.py jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py -q -p no:cacheprovider --no-cov`
+
 ### PR 标题
 
 ```text
-fix(jiuwenbox): update proxy routes in place without restarting the listener
+fix(jiuwenbox): fix inference privacy proxy route lifecycle
 ```
 
-### PR 正文（`bugs/N5-04/pr.md`）
+### PR 正文（`bugs/N5-proxy/pr.md`）
 
 ````markdown
 **What type of PR is this?**
@@ -4846,28 +4768,69 @@ fix(jiuwenbox): update proxy routes in place without restarting the listener
 
 **What does this PR do / why do we need it**:
 
-Problem: PUT /api/v1/proxies/{name} on a running inference privacy proxy left every route reporting running while the restarted listener answered 404 for all paths. Restarting the whole listener also affected other routes: the update waited for all their connections to end, or cut their in-flight requests.
+Problems:
+- Deleting a running route left its prefix enabled on the live listener
+  and its state counted as RUNNING: a route re-created under the same
+  prefix forwarded traffic (with its new api_key) while reported stopped,
+  and stopping the remaining routes no longer stopped the listener (also
+  when the deleted route was the only running one).
+- Deleting the last route removed the global proxy instance, and a policy
+  with listen_port > 0 but no valid routes never created one, so
+  POST /api/v1/proxies returned 503 until restart.
+- Updating a route on a running proxy restarted the listener with an empty
+  enabled-route set, so every route answered 404 while reported running;
+  the restart also affected other routes' connections.
+- Stopping the listener did not handle established tunnels: on Python
+  3.12+ stop_proxy, update_proxy and deleting the last route hung under
+  the manager lock while a client held an idle keep-alive connection or a
+  response was streaming; on Python 3.11 stop returned but the tunnels kept
+  forwarding.
+- After updating or stopping a route, or deleting and re-creating its
+  prefix, pooled connections already bound to that prefix kept tunnelling
+  to the old upstream with the old key, and its cached TLS context was
+  reused.
 
-Root cause: update_proxy stopped the listener and built a new InferencePrivacyProxy whose enabled-route set starts empty, and never re-enabled the routes whose route_states were RUNNING.
+Root causes: delete_proxy only removed the route from the config shared
+with the live listener and dropped the global instance when no routes
+remained; load_from_policy skipped the instance without valid routes;
+update_proxy rebuilt the listener instead of updating the route;
+stop_proxy only disabled the prefix for new connections;
+InferencePrivacyProxy.stop() awaited Server.wait_closed() without closing
+connections, which waits for handlers that only finish on client EOF on
+3.12+ and returns at once on 3.11; the proxy is a raw byte tunnel after the
+first request and kept no per-route connection state.
 
-Fix: replace the route object in the shared config instead of restarting. The live listener matches routes per new connection, so new connections use the updated route at once and the enabled set (keyed by the unchanged prefix) stays correct. The proxy is a raw byte tunnel after the first request, so connections already bound to the updated prefix would keep reaching the old upstream with the old key: the proxy now records each tunnel's prefix and writers, and the update drops the route's cached TLS context and closes that route's connections only; other routes and their in-flight requests are untouched. A tunnel's upstream writer is now closed when the tunnel ends. update_proxy keeps the route prefix and never changes the listen address, so no update needs a restart.
+Fixes: delete_proxy disables the prefix, resets the route (TLS cache and
+its own connections), drops its state, stops the listener like stop_proxy
+when no enabled route remains, and keeps a stopped global instance when the
+last route is removed; load_from_policy creates an empty stopped instance
+when the policy enables the proxy without valid routes (no configuration
+still returns 503); update_proxy replaces the route in place and stop_proxy
+also resets the route, closing only that route's connections and leaving
+other routes and their in-flight requests untouched. The proxy tracks
+connection handlers and per-route client/upstream writers; stop() closes
+the listening socket, aborts every connection and waits with a bounded
+timeout, cancelling leftovers; handlers started after stop close their
+writer; tunnels close their upstream writer when done.
 
 ---
 
 **Which issue(s) this PR fixes**:
-Fixes #<Issue 编号>
+Fixes #<Issue 编号 1>
+Fixes #<Issue 编号 2>
+Fixes #<Issue 编号 3>
 
 ---
 
 **Test Plan and Test result：What scenarios were tested, and what were the verification results（Function, performance, reliability, etc.）**：
 
-- 测试文件：`jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py`
-- 结果：9 个通过（8 个在修复前失败）；更新路由不再重启监听：其它路由上有流式响应时 PUT 立即返回，流完整结束；被更新路由的新连接立即使用新 target 和 key；跨 PUT 复用的旧 keep-alive 连接被关闭，旧上游 0 命中；前缀相近的路由（如 `/ab`）不受影响；更新 `skip_cert_verify` 后 TLS 上下文重建；与修改同一文件的另外两个代理路由修复合并后随机并发测试中更新后发往旧上游的请求为 0；`-X dev` 下无 ResourceWarning；改动行与分支覆盖 100%；复现脚本 通过。
-- 已知遗留：行为变化：代理按连接选择路由后只转发字节，无法识别请求边界，所以更新一条路由时会关闭这条路由已有的连接，其上正在进行的请求（含流式响应）会被中断，客户端需重新建连；其它路由不受影响。删除路由的流程目前不关闭该路由已有的连接（develop 既有，另行处理）
+- 测试文件：`jiuwenbox/tests/unit/test_inference_privacy_proxy_stop.py`, `jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py`, `jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py`, `jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py`
+- 结果：41 个通过（35 个在修复前失败）；三个问题的复现脚本在 develop 上失败、在本分支上通过；随机并发生命周期测试（增、改、删、启、停，后台持续 keep-alive 和流式请求，40 个种子）0 违规：路由被删除、停止或更新后，旧上游和旧 key 不再收到请求，状态始终一致，每次接口调用约 2s 内返回；其它路由上有流式响应时更新一条路由，PUT 立即返回，流完整结束；前缀相近的路由（如 `/ab`）不受影响；`-X dev -W error::ResourceWarning` 下全部通过；jiuwenbox 已有单元测试与集成测试结果与 develop 相同；改动行与分支覆盖 100%。
+- 行为变化与已知遗留：代理按连接选择路由后只转发字节，无法识别请求边界。因此：更新、删除或停止一条路由时，会关闭这条路由已有的连接，其上正在进行的请求（含流式响应）会被中断，客户端需重新建连，其它路由不受影响；停止最后一条启用的路由、删除后没有启用路由或服务退出时，会在约 2s 内关停监听并中断其上所有请求（develop 在 Python 3.12+ 上会一直挂起并持有 manager 锁，在 3.11 上已建立的连接会在停止后继续转发）。
 
-修复后在本分支上运行同样的复现脚本与新增回归用例：
+修复后在本分支上运行三个问题的复现脚本与新增回归用例：
 
-![N5-04 修复后](https://raw.githubusercontent.com/yuanyujie1993/jiuwenswarm/handoff/issue-pr-guide/images/N5-04-fix.png)
+![N5-proxy 修复后](https://raw.githubusercontent.com/yuanyujie1993/jiuwenswarm/handoff/issue-pr-guide/images/N5-proxy-fix.png)
 
 ---
 

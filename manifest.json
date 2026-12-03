@@ -17,6 +17,7 @@
     "test_files": [
       "tests/unit_tests/server/test_group_task_continuation.py"
     ],
+    "pr_dir": "bugs/M01",
     "images": {
       "bug": "images/M01-bug.png",
       "fix": "images/M01-fix.png"
@@ -50,6 +51,7 @@
     "test_files": [
       "tests/agents/swarm/test_group_org_bootstrap.py"
     ],
+    "pr_dir": "bugs/M03",
     "images": {
       "bug": "images/M03-bug.png",
       "fix": "images/M03-fix.png"
@@ -74,6 +76,7 @@
     "test_files": [
       "tests/unit_tests/agentserver/test_cron_storage_rail.py"
     ],
+    "pr_dir": "bugs/C03",
     "images": {
       "bug": "images/C03-bug.png",
       "fix": "images/C03-fix.png"
@@ -105,6 +108,7 @@
     "test_files": [
       "tests/unit_tests/agentserver/memory/test_plugin_discovery.py"
     ],
+    "pr_dir": "bugs/C06",
     "images": {
       "bug": "images/C06-bug.png",
       "fix": "images/C06-fix.png"
@@ -133,6 +137,7 @@
       "tests/agents/swarm/test_group_route.py",
       "tests/agents/swarm/test_group_turn.py"
     ],
+    "pr_dir": "bugs/M05",
     "images": {
       "bug": "images/M05-bug.png",
       "fix": "images/M05-fix.png"
@@ -161,6 +166,7 @@
       "tests/agents/swarm/test_swarm_assembly.py",
       "tests/unit_tests/agentserver/test_code_adapter_acp_chat_tool.py"
     ],
+    "pr_dir": "bugs/M11",
     "images": {
       "bug": "images/M11-bug.png",
       "fix": "images/M11-fix.png"
@@ -187,6 +193,7 @@
     "test_files": [
       "tests/unit_tests/test_model_resource_fixes.py"
     ],
+    "pr_dir": "bugs/C10",
     "images": {
       "bug": "images/C10-bug.png",
       "fix": "images/C10-fix.png"
@@ -216,6 +223,7 @@
     "test_files": [
       "tests/unit_tests/agentserver/test_expert_team_batch.py"
     ],
+    "pr_dir": "bugs/N1-01",
     "images": {
       "bug": "images/N1-01-bug.png",
       "fix": "images/N1-01-fix.png"
@@ -242,6 +250,7 @@
     "test_files": [
       "tests/unit_tests/agents/test_diff_tools.py"
     ],
+    "pr_dir": "bugs/N2-01",
     "images": {
       "bug": "images/N2-01-bug.png",
       "fix": "images/N2-01-fix.png"
@@ -272,6 +281,7 @@
     "test_files": [
       "tests/unit_tests/test_user_todo_writes.py"
     ],
+    "pr_dir": "bugs/N2-02",
     "images": {
       "bug": "images/N2-02-bug.png",
       "fix": "images/N2-02-fix.png"
@@ -302,6 +312,7 @@
     "test_files": [
       "tests/unit_tests/agents/test_spreadsheet_tools.py"
     ],
+    "pr_dir": "bugs/N2-04",
     "images": {
       "bug": "images/N2-04-bug.png",
       "fix": "images/N2-04-fix.png"
@@ -332,6 +343,7 @@
     "test_files": [
       "tests/unit_tests/runtime/test_runtime_session_coordinator.py"
     ],
+    "pr_dir": "bugs/N3-01",
     "images": {
       "bug": "images/N3-01-bug.png",
       "fix": "images/N3-01-fix.png"
@@ -358,6 +370,7 @@
     "test_files": [
       "tests/unit_tests/symphony/test_skillpack_tool.py"
     ],
+    "pr_dir": "bugs/N3-03",
     "images": {
       "bug": "images/N3-03-bug.png",
       "fix": "images/N3-03-fix.png"
@@ -388,6 +401,7 @@
     "test_files": [
       "tests/unit_tests/symphony/test_experience_flow.py"
     ],
+    "pr_dir": "bugs/N3-04",
     "images": {
       "bug": "images/N3-04-bug.png",
       "fix": "images/N3-04-fix.png"
@@ -415,6 +429,7 @@
     "test_files": [
       "tests/unit_tests/gateway/test_rea_setup_handlers_job_dedupe.py"
     ],
+    "pr_dir": "bugs/N4-01",
     "images": {
       "bug": "images/N4-01-bug.png",
       "fix": "images/N4-01-fix.png"
@@ -442,6 +457,7 @@
     "test_files": [
       "tests/unit_tests/common/test_tui_auto_harness_config_permissions.py"
     ],
+    "pr_dir": "bugs/N4-03",
     "images": {
       "bug": "images/N4-03-bug.png",
       "fix": "images/N4-03-fix.png"
@@ -468,6 +484,7 @@
     "test_files": [
       "tests/unit_tests/common/test_tui_config_set_partial_failure_reload.py"
     ],
+    "pr_dir": "bugs/N4-04",
     "images": {
       "bug": "images/N4-04-bug.png",
       "fix": "images/N4-04-fix.png"
@@ -475,47 +492,20 @@
   },
   {
     "id": "N5-01",
-    "branch": "fix/N5-01-proxy-delete-clears-route-state",
-    "commit": "6f9861e92",
+    "branch": "fix/N5-proxy-route-lifecycle",
+    "commit": "928c676fd",
     "base": "96e734d91",
-    "pr_title": "fix(jiuwenbox): clear enabled prefix and state when deleting a proxy route",
+    "pr_title": "fix(jiuwenbox): fix inference privacy proxy route lifecycle",
     "issue_title": "[Bug]: 删除代理路由不清理运行态启用集合与 route_states，同名重建的路由显示 stopped 却立即转发（带新 key），且已删路由阻止全局监听停止",
     "module": "【通用】 Sandbox",
     "files": [
-      ".agents/agent-docs/bugfix/jiuwenbox/proxy/B_20261203_2358_proxy-delete-clears-route-state.md",
-      "jiuwenbox/src/jiuwenbox/proxy/inference_privacy_proxy_manager.py",
-      "jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py"
-    ],
-    "tests": [
-      "jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py::test_recreated_route_does_not_forward_until_started",
-      "jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py::test_delete_running_route_then_stop_rest_stops_listener",
-      "jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py::test_delete_only_running_route_leaves_nothing_forwarding",
-      "jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py::test_delete_never_started_route_clears_state",
-      "jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py::test_delete_returns_promptly_with_idle_keepalive_client",
-      "jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py::test_delete_nonexistent_route_raises"
-    ],
-    "test_files": [
-      "jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py"
-    ],
-    "images": {
-      "bug": "images/N5-01-bug.png",
-      "fix": "images/N5-01-fix.png"
-    }
-  },
-  {
-    "id": "N5-02",
-    "branch": "fix/N5-02-proxy-readd-after-last-delete",
-    "commit": "99f60455e",
-    "base": "96e734d91",
-    "pr_title": "fix(jiuwenbox): keep global proxy manageable and bound proxy shutdown",
-    "issue_title": "[Bug]: 删除最后一条代理路由会销毁全局代理并丢失 listen_port，之后 POST /proxies 恒返回 503，只能重启服务恢复",
-    "module": "【通用】 Sandbox",
-    "files": [
-      ".agents/agent-docs/bugfix/jiuwenbox/proxy/B_20261203_2359_proxy-readd-after-last-delete.md",
+      ".agents/agent-docs/bugfix/jiuwenbox/proxy/B_20261204_0538_proxy-route-lifecycle.md",
       "jiuwenbox/src/jiuwenbox/proxy/inference_privacy_proxy.py",
       "jiuwenbox/src/jiuwenbox/proxy/inference_privacy_proxy_manager.py",
       "jiuwenbox/tests/unit/test_inference_privacy_proxy_stop.py",
-      "jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py"
+      "jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py",
+      "jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py",
+      "jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py"
     ],
     "tests": [
       "jiuwenbox/tests/unit/test_inference_privacy_proxy_stop.py::test_stop_with_idle_keepalive_client_returns_promptly",
@@ -524,6 +514,16 @@
       "jiuwenbox/tests/unit/test_inference_privacy_proxy_stop.py::test_stopped_listener_does_not_serve_late_connection",
       "jiuwenbox/tests/unit/test_inference_privacy_proxy_stop.py::test_stop_after_failed_start_returns",
       "jiuwenbox/tests/unit/test_inference_privacy_proxy_stop.py::test_restart_on_same_port_after_stop_with_live_connections",
+      "jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py::test_recreated_route_does_not_forward_until_started",
+      "jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py::test_delete_running_route_then_stop_rest_stops_listener",
+      "jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py::test_delete_only_running_route_stops_listener_like_stop_proxy",
+      "jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py::test_delete_never_started_route_clears_state",
+      "jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py::test_delete_returns_promptly_with_idle_keepalive_client",
+      "jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py::test_delete_nonexistent_route_raises",
+      "jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py::test_reused_connection_does_not_reach_old_route_after_delete_and_recreate",
+      "jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py::test_delete_drops_cached_tls_context_of_route",
+      "jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py::test_stop_route_closes_its_connections_while_listener_keeps_running",
+      "jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py::test_route_operation_closes_only_exact_prefix_connections",
       "jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py::test_delete_last_route_stops_listener_and_keeps_service",
       "jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py::test_rest_readd_after_deleting_last_route",
       "jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py::test_rest_still_503_when_proxy_never_configured",
@@ -532,15 +532,92 @@
       "jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py::test_stop_or_delete_with_live_client_returns_promptly",
       "jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py::test_update_with_live_client_returns_promptly",
       "jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py::test_delete_last_never_started_route_keeps_instance",
-      "jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py::test_delete_last_route_stop_failure_is_logged"
+      "jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py::test_delete_last_route_stop_failure_is_logged",
+      "jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py::test_update_running_route_keeps_all_running_routes_forwarding",
+      "jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py::test_update_keeps_stopped_routes_disabled",
+      "jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py::test_update_while_stopped_does_not_start_listener",
+      "jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py::test_update_keeps_listener_and_live_stream_on_other_route",
+      "jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py::test_update_resets_cached_tls_context",
+      "jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py::test_update_keeps_route_prefix",
+      "jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py::test_reused_connection_does_not_reach_old_route_after_update",
+      "jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py::test_update_interrupts_in_flight_stream_on_updated_route",
+      "jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py::test_update_while_connecting_does_not_send_request_to_old_route"
     ],
     "test_files": [
       "jiuwenbox/tests/unit/test_inference_privacy_proxy_stop.py",
-      "jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py"
+      "jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py",
+      "jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py",
+      "jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py"
     ],
+    "pr_dir": "bugs/N5-proxy",
+    "images": {
+      "bug": "images/N5-01-bug.png",
+      "fix": "images/N5-proxy-fix.png"
+    }
+  },
+  {
+    "id": "N5-02",
+    "branch": "fix/N5-proxy-route-lifecycle",
+    "commit": "928c676fd",
+    "base": "96e734d91",
+    "pr_title": "fix(jiuwenbox): fix inference privacy proxy route lifecycle",
+    "issue_title": "[Bug]: 删除最后一条代理路由会销毁全局代理并丢失 listen_port，之后 POST /proxies 恒返回 503，只能重启服务恢复",
+    "module": "【通用】 Sandbox",
+    "files": [
+      ".agents/agent-docs/bugfix/jiuwenbox/proxy/B_20261204_0538_proxy-route-lifecycle.md",
+      "jiuwenbox/src/jiuwenbox/proxy/inference_privacy_proxy.py",
+      "jiuwenbox/src/jiuwenbox/proxy/inference_privacy_proxy_manager.py",
+      "jiuwenbox/tests/unit/test_inference_privacy_proxy_stop.py",
+      "jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py",
+      "jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py",
+      "jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py"
+    ],
+    "tests": [
+      "jiuwenbox/tests/unit/test_inference_privacy_proxy_stop.py::test_stop_with_idle_keepalive_client_returns_promptly",
+      "jiuwenbox/tests/unit/test_inference_privacy_proxy_stop.py::test_stop_cuts_streaming_tunnel_and_nothing_reaches_upstream",
+      "jiuwenbox/tests/unit/test_inference_privacy_proxy_stop.py::test_stop_cancels_handler_stuck_after_abort",
+      "jiuwenbox/tests/unit/test_inference_privacy_proxy_stop.py::test_stopped_listener_does_not_serve_late_connection",
+      "jiuwenbox/tests/unit/test_inference_privacy_proxy_stop.py::test_stop_after_failed_start_returns",
+      "jiuwenbox/tests/unit/test_inference_privacy_proxy_stop.py::test_restart_on_same_port_after_stop_with_live_connections",
+      "jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py::test_recreated_route_does_not_forward_until_started",
+      "jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py::test_delete_running_route_then_stop_rest_stops_listener",
+      "jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py::test_delete_only_running_route_stops_listener_like_stop_proxy",
+      "jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py::test_delete_never_started_route_clears_state",
+      "jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py::test_delete_returns_promptly_with_idle_keepalive_client",
+      "jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py::test_delete_nonexistent_route_raises",
+      "jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py::test_reused_connection_does_not_reach_old_route_after_delete_and_recreate",
+      "jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py::test_delete_drops_cached_tls_context_of_route",
+      "jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py::test_stop_route_closes_its_connections_while_listener_keeps_running",
+      "jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py::test_route_operation_closes_only_exact_prefix_connections",
+      "jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py::test_delete_last_route_stops_listener_and_keeps_service",
+      "jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py::test_rest_readd_after_deleting_last_route",
+      "jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py::test_rest_still_503_when_proxy_never_configured",
+      "jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py::test_rest_still_503_without_proxy_policy",
+      "jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py::test_policy_without_valid_routes_accepts_api_routes",
+      "jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py::test_stop_or_delete_with_live_client_returns_promptly",
+      "jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py::test_update_with_live_client_returns_promptly",
+      "jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py::test_delete_last_never_started_route_keeps_instance",
+      "jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py::test_delete_last_route_stop_failure_is_logged",
+      "jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py::test_update_running_route_keeps_all_running_routes_forwarding",
+      "jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py::test_update_keeps_stopped_routes_disabled",
+      "jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py::test_update_while_stopped_does_not_start_listener",
+      "jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py::test_update_keeps_listener_and_live_stream_on_other_route",
+      "jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py::test_update_resets_cached_tls_context",
+      "jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py::test_update_keeps_route_prefix",
+      "jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py::test_reused_connection_does_not_reach_old_route_after_update",
+      "jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py::test_update_interrupts_in_flight_stream_on_updated_route",
+      "jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py::test_update_while_connecting_does_not_send_request_to_old_route"
+    ],
+    "test_files": [
+      "jiuwenbox/tests/unit/test_inference_privacy_proxy_stop.py",
+      "jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py",
+      "jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py",
+      "jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py"
+    ],
+    "pr_dir": "bugs/N5-proxy",
     "images": {
       "bug": "images/N5-02-bug.png",
-      "fix": "images/N5-02-fix.png"
+      "fix": "images/N5-proxy-fix.png"
     }
   },
   {
@@ -570,6 +647,7 @@
     "test_files": [
       "jiuwenbox/tests/unit/test_lite_runtime.py"
     ],
+    "pr_dir": "bugs/N5-03",
     "images": {
       "bug": "images/N5-03-bug.png",
       "fix": "images/N5-03-fix.png"
@@ -577,19 +655,47 @@
   },
   {
     "id": "N5-04",
-    "branch": "fix/N5-04-proxy-update-keeps-routes-enabled",
-    "commit": "f2a3af0a6",
+    "branch": "fix/N5-proxy-route-lifecycle",
+    "commit": "928c676fd",
     "base": "96e734d91",
-    "pr_title": "fix(jiuwenbox): update proxy routes in place without restarting the listener",
+    "pr_title": "fix(jiuwenbox): fix inference privacy proxy route lifecycle",
     "issue_title": "[Bug]: 运行中更新任一代理路由（PUT /proxies/{name}）后全局代理重建但未重新启用路由，所有路由仍显示 running 却全部返回 404",
     "module": "【通用】 Sandbox",
     "files": [
-      ".agents/agent-docs/bugfix/jiuwenbox/proxy/B_20261203_2357_proxy-update-keeps-routes-enabled.md",
+      ".agents/agent-docs/bugfix/jiuwenbox/proxy/B_20261204_0538_proxy-route-lifecycle.md",
       "jiuwenbox/src/jiuwenbox/proxy/inference_privacy_proxy.py",
       "jiuwenbox/src/jiuwenbox/proxy/inference_privacy_proxy_manager.py",
+      "jiuwenbox/tests/unit/test_inference_privacy_proxy_stop.py",
+      "jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py",
+      "jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py",
       "jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py"
     ],
     "tests": [
+      "jiuwenbox/tests/unit/test_inference_privacy_proxy_stop.py::test_stop_with_idle_keepalive_client_returns_promptly",
+      "jiuwenbox/tests/unit/test_inference_privacy_proxy_stop.py::test_stop_cuts_streaming_tunnel_and_nothing_reaches_upstream",
+      "jiuwenbox/tests/unit/test_inference_privacy_proxy_stop.py::test_stop_cancels_handler_stuck_after_abort",
+      "jiuwenbox/tests/unit/test_inference_privacy_proxy_stop.py::test_stopped_listener_does_not_serve_late_connection",
+      "jiuwenbox/tests/unit/test_inference_privacy_proxy_stop.py::test_stop_after_failed_start_returns",
+      "jiuwenbox/tests/unit/test_inference_privacy_proxy_stop.py::test_restart_on_same_port_after_stop_with_live_connections",
+      "jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py::test_recreated_route_does_not_forward_until_started",
+      "jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py::test_delete_running_route_then_stop_rest_stops_listener",
+      "jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py::test_delete_only_running_route_stops_listener_like_stop_proxy",
+      "jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py::test_delete_never_started_route_clears_state",
+      "jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py::test_delete_returns_promptly_with_idle_keepalive_client",
+      "jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py::test_delete_nonexistent_route_raises",
+      "jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py::test_reused_connection_does_not_reach_old_route_after_delete_and_recreate",
+      "jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py::test_delete_drops_cached_tls_context_of_route",
+      "jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py::test_stop_route_closes_its_connections_while_listener_keeps_running",
+      "jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py::test_route_operation_closes_only_exact_prefix_connections",
+      "jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py::test_delete_last_route_stops_listener_and_keeps_service",
+      "jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py::test_rest_readd_after_deleting_last_route",
+      "jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py::test_rest_still_503_when_proxy_never_configured",
+      "jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py::test_rest_still_503_without_proxy_policy",
+      "jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py::test_policy_without_valid_routes_accepts_api_routes",
+      "jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py::test_stop_or_delete_with_live_client_returns_promptly",
+      "jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py::test_update_with_live_client_returns_promptly",
+      "jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py::test_delete_last_never_started_route_keeps_instance",
+      "jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py::test_delete_last_route_stop_failure_is_logged",
       "jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py::test_update_running_route_keeps_all_running_routes_forwarding",
       "jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py::test_update_keeps_stopped_routes_disabled",
       "jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py::test_update_while_stopped_does_not_start_listener",
@@ -601,11 +707,15 @@
       "jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py::test_update_while_connecting_does_not_send_request_to_old_route"
     ],
     "test_files": [
+      "jiuwenbox/tests/unit/test_inference_privacy_proxy_stop.py",
+      "jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py",
+      "jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py",
       "jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py"
     ],
+    "pr_dir": "bugs/N5-proxy",
     "images": {
       "bug": "images/N5-04-bug.png",
-      "fix": "images/N5-04-fix.png"
+      "fix": "images/N5-proxy-fix.png"
     }
   }
 ]

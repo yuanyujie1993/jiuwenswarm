@@ -1,1 +1,0 @@
-fix(jiuwenbox): keep global proxy manageable and bound proxy shutdown
