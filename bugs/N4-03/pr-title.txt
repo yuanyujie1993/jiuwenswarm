@@ -1,0 +1,1 @@
+fix(config): store auto-harness config with owner-only permissions

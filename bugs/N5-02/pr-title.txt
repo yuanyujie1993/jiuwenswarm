@@ -1,0 +1,1 @@
+fix(jiuwenbox): keep global proxy after deleting the last route

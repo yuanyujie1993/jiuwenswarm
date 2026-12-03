@@ -191,5 +191,402 @@
       "bug": "images/C10-bug.png",
       "fix": "images/C10-fix.png"
     }
+  },
+  {
+    "id": "N1-01",
+    "branch": "fix/N1-01-expert-batch-metadata-off-loop",
+    "commit": "f234fd74a",
+    "base": "96e734d91",
+    "pr_title": "fix(runtime): move expert batch session metadata I/O off the event loop",
+    "issue_title": "[Bug]: 批量邀请专家团在事件循环上同步读写会话元数据",
+    "module": "【通用】 编排与分发",
+    "files": [
+      ".agents/agent-docs/bugfix/jiuwenswarm/server/runtime/B_20261203_2358_expert-batch-metadata-off-loop.md",
+      "jiuwenswarm/server/runtime/expert_team_batch.py",
+      "tests/unit_tests/agentserver/test_expert_team_batch.py"
+    ],
+    "tests": [
+      "tests/unit_tests/agentserver/test_expert_team_batch.py::test_session_metadata_read_runs_off_event_loop_under_startup_lock",
+      "tests/unit_tests/agentserver/test_expert_team_batch.py::test_new_owner_session_metadata_io_runs_off_event_loop_in_order",
+      "tests/unit_tests/agentserver/test_expert_team_batch.py::test_new_owner_metadata_write_failure_cleans_up_activation",
+      "tests/unit_tests/agentserver/test_expert_team_batch.py::test_cancel_during_owner_metadata_write_waits_for_write_before_cleanup",
+      "tests/unit_tests/agentserver/test_expert_team_batch.py::test_metadata_write_failure_without_cancellation_propagates",
+      "tests/unit_tests/agentserver/test_expert_team_batch.py::test_repeated_cancel_still_waits_for_failed_write_and_raises_cancelled"
+    ],
+    "test_files": [
+      "tests/unit_tests/agentserver/test_expert_team_batch.py"
+    ],
+    "images": {
+      "bug": "images/N1-01-bug.png",
+      "fix": "images/N1-01-fix.png"
+    }
+  },
+  {
+    "id": "N2-01",
+    "branch": "fix/N2-01-diff-ignore-blank-line-numbers",
+    "commit": "7c7b18179",
+    "base": "96e734d91",
+    "pr_title": "fix(tools): report original line numbers in diff_files when ignoring blank lines",
+    "issue_title": "[Bug]: diff_files 在 ignore_blank_lines=true 时输出的行号不是文件真实行号",
+    "module": "【通用】 Agent Core harness",
+    "files": [
+      ".agents/agent-docs/bugfix/jiuwenswarm/agents/harness/common/tools/B_20261203_2354_diff-ignore-blank-line-numbers.md",
+      "jiuwenswarm/agents/harness/common/tools/diff_tools.py",
+      "tests/unit_tests/agents/test_diff_tools.py"
+    ],
+    "tests": [
+      "tests/unit_tests/agents/test_diff_tools.py::test_diff_files_ignore_blank_lines_reports_original_line_numbers",
+      "tests/unit_tests/agents/test_diff_tools.py::test_diff_files_ignore_blank_lines_maps_hunk_starts_and_empty_ranges",
+      "tests/unit_tests/agents/test_diff_tools.py::test_diff_files_without_ignore_blank_lines_output_unchanged"
+    ],
+    "test_files": [
+      "tests/unit_tests/agents/test_diff_tools.py"
+    ],
+    "images": {
+      "bug": "images/N2-01-bug.png",
+      "fix": "images/N2-01-fix.png"
+    }
+  },
+  {
+    "id": "N2-02",
+    "branch": "fix/N2-02-user-todos-separator-data-loss",
+    "commit": "87b7ad2fe",
+    "base": "96e734d91",
+    "pr_title": "fix(tools): keep user todo descriptions with separator lines intact",
+    "issue_title": "[Bug]: user_todos 描述含 '---' 行或标题含换行时被截断，下一次写入永久丢失",
+    "module": "【通用】 Agent Core harness",
+    "files": [
+      ".agents/agent-docs/bugfix/jiuwenswarm/agents/harness/common/tools/B_20261203_2355_user-todos-separator-data-loss.md",
+      "jiuwenswarm/agents/harness/common/tools/user_todo_tool.py",
+      "tests/unit_tests/test_user_todo_writes.py"
+    ],
+    "tests": [
+      "tests/unit_tests/test_user_todo_writes.py::test_base_format_file_reads_back_identically",
+      "tests/unit_tests/test_user_todo_writes.py::test_base_format_items_are_rewritten_byte_for_byte",
+      "tests/unit_tests/test_user_todo_writes.py::test_description_with_separator_lines_survives_later_writes",
+      "tests/unit_tests/test_user_todo_writes.py::test_multi_line_title_round_trips",
+      "tests/unit_tests/test_user_todo_writes.py::test_escaped_item_keeps_backslashes_and_escaped_looking_lines",
+      "tests/unit_tests/test_user_todo_writes.py::test_plain_items_are_written_without_escape_marker",
+      "tests/unit_tests/test_user_todo_writes.py::test_carriage_return_separator_lines_do_not_swallow_later_items"
+    ],
+    "test_files": [
+      "tests/unit_tests/test_user_todo_writes.py"
+    ],
+    "images": {
+      "bug": "images/N2-02-bug.png",
+      "fix": "images/N2-02-fix.png"
+    }
+  },
+  {
+    "id": "N2-04",
+    "branch": "fix/N2-04-spreadsheet-truncation-rows",
+    "commit": "0fb0db6a9",
+    "base": "96e734d91",
+    "pr_title": "fix(tools): keep read_spreadsheet row range and paging hint when truncating",
+    "issue_title": "[Bug]: read_spreadsheet 超出 max_chars 截断后仍声称显示整页且丢失翻页提示，导致行被静默跳过",
+    "module": "【通用】 Agent Core harness",
+    "files": [
+      ".agents/agent-docs/bugfix/jiuwenswarm/agents/harness/common/tools/B_20261204_0002_spreadsheet-truncation-rows.md",
+      "jiuwenswarm/agents/harness/common/tools/spreadsheet_tools.py",
+      "tests/unit_tests/agents/test_spreadsheet_tools.py"
+    ],
+    "tests": [
+      "tests/unit_tests/agents/test_spreadsheet_tools.py::test_read_csv_truncation_reports_shown_rows_and_next_page",
+      "tests/unit_tests/agents/test_spreadsheet_tools.py::test_read_excel_truncation_reports_shown_rows_and_next_page",
+      "tests/unit_tests/agents/test_spreadsheet_tools.py::test_read_csv_single_long_row_asks_for_larger_max_chars",
+      "tests/unit_tests/agents/test_spreadsheet_tools.py::test_read_excel_header_wider_than_max_chars",
+      "tests/unit_tests/agents/test_spreadsheet_tools.py::test_read_csv_oversized_row_at_max_chars_ceiling_moves_on",
+      "tests/unit_tests/agents/test_spreadsheet_tools.py::test_read_excel_oversized_row_with_unknown_total",
+      "tests/unit_tests/agents/test_spreadsheet_tools.py::test_read_spreadsheet_untruncated_output_unchanged"
+    ],
+    "test_files": [
+      "tests/unit_tests/agents/test_spreadsheet_tools.py"
+    ],
+    "images": {
+      "bug": "images/N2-04-bug.png",
+      "fix": "images/N2-04-fix.png"
+    }
+  },
+  {
+    "id": "N3-01",
+    "branch": "fix/N3-01-stream-close-full-buffer-lane",
+    "commit": "f1604c9a3",
+    "base": "96e734d91",
+    "pr_title": "fix(runtime): release stream producer when consumer leaves a full buffer",
+    "issue_title": "[Bug]: 流式消费方在缓冲区满时断开，被取消的 producer 永久阻塞在终止标记 put 上，会话聊天通道被卡死",
+    "module": "【通用】 多session",
+    "files": [
+      ".agents/agent-docs/bugfix/jiuwenswarm/runtime/session/B_20261204_0007_stream-close-full-buffer-lane.md",
+      "jiuwenswarm/runtime/session/coordinator.py",
+      "tests/unit_tests/runtime/test_runtime_session_coordinator.py"
+    ],
+    "tests": [
+      "tests/unit_tests/runtime/test_runtime_session_coordinator.py::test_stream_close_on_full_buffer_does_not_wedge_session_lane",
+      "tests/unit_tests/runtime/test_runtime_session_coordinator.py::test_stream_close_after_producer_ended_on_full_buffer_releases_lane",
+      "tests/unit_tests/runtime/test_runtime_session_coordinator.py::test_stream_close_on_full_buffer_when_source_swallows_cancel_releases_lane",
+      "tests/unit_tests/runtime/test_runtime_session_coordinator.py::test_stream_close_while_buffer_not_full_cancels_and_releases_lane",
+      "tests/unit_tests/runtime/test_runtime_session_coordinator.py::test_reading_consumer_gets_every_item_and_end_through_full_buffer",
+      "tests/unit_tests/runtime/test_runtime_session_coordinator.py::test_reading_consumer_gets_items_then_error_through_full_buffer",
+      "tests/unit_tests/runtime/test_runtime_session_coordinator.py::test_external_cancel_on_full_buffer_still_reaches_reading_consumer"
+    ],
+    "test_files": [
+      "tests/unit_tests/runtime/test_runtime_session_coordinator.py"
+    ],
+    "images": {
+      "bug": "images/N3-01-bug.png",
+      "fix": "images/N3-01-fix.png"
+    }
+  },
+  {
+    "id": "N3-03",
+    "branch": "fix/N3-03-symphony-snapshot-off-loop",
+    "commit": "82ff853e2",
+    "base": "96e734d91",
+    "pr_title": "fix(symphony): hash skillpack evidence members off the event loop",
+    "issue_title": "[Bug]: submit_evolution_and_notify 在事件循环上同步哈希成员技能全部文件并 fsync 写入，阻塞整个 AgentServer",
+    "module": "【通用】 自演进",
+    "files": [
+      ".agents/agent-docs/bugfix/jiuwenswarm/runtime/B_20261203_2355_symphony-snapshot-off-loop.md",
+      "jiuwenswarm/runtime/symphony/service.py",
+      "tests/unit_tests/symphony/test_skillpack_tool.py"
+    ],
+    "tests": [
+      "tests/unit_tests/symphony/test_skillpack_tool.py::test_evidence_hashing_runs_off_event_loop_before_trace_write",
+      "tests/unit_tests/symphony/test_skillpack_tool.py::test_off_loop_snapshot_still_records_evidence_before_offer",
+      "tests/unit_tests/symphony/test_skillpack_tool.py::test_unreadable_member_snapshot_records_no_trace_and_offers_nothing"
+    ],
+    "test_files": [
+      "tests/unit_tests/symphony/test_skillpack_tool.py"
+    ],
+    "images": {
+      "bug": "images/N3-03-bug.png",
+      "fix": "images/N3-03-fix.png"
+    }
+  },
+  {
+    "id": "N3-04",
+    "branch": "fix/N3-04-skillpack-offer-card-i18n",
+    "commit": "10848dcb8",
+    "base": "96e734d91",
+    "pr_title": "fix(symphony): localize the skillpack offer confirmation card",
+    "issue_title": "[Bug]: 技能包推荐确认卡片（chat.ask_user_question）文案硬编码中文，英文用户看到中文标题、选项和说明",
+    "module": "【通用】 自演进",
+    "files": [
+      ".agents/agent-docs/bugfix/jiuwenswarm/runtime/B_20261204_0001_skillpack-offer-card-i18n.md",
+      "jiuwenswarm/common/i18n/catalog/en.yaml",
+      "jiuwenswarm/common/i18n/catalog/zh.yaml",
+      "jiuwenswarm/runtime/symphony/service.py",
+      "tests/unit_tests/symphony/test_experience_flow.py"
+    ],
+    "tests": [
+      "tests/unit_tests/symphony/test_experience_flow.py::test_candidate_question_is_english_for_non_chinese_users",
+      "tests/unit_tests/symphony/test_experience_flow.py::test_candidate_question_chinese_fallback_copy_is_unchanged",
+      "tests/unit_tests/symphony/test_experience_flow.py::test_candidate_question_follows_preferred_language_by_default",
+      "tests/unit_tests/symphony/test_experience_flow.py::test_reviewed_offer_sections_are_english_for_english_users",
+      "tests/unit_tests/symphony/test_experience_flow.py::test_reviewed_offer_sections_keep_chinese_copy"
+    ],
+    "test_files": [
+      "tests/unit_tests/symphony/test_experience_flow.py"
+    ],
+    "images": {
+      "bug": "images/N3-04-bug.png",
+      "fix": "images/N3-04-fix.png"
+    }
+  },
+  {
+    "id": "N4-01",
+    "branch": "fix/N4-01-rea-install-single-runner",
+    "commit": "03c047255",
+    "base": "96e734d91",
+    "pr_title": "fix(rea): start a single runner for concurrent install requests",
+    "issue_title": "[Bug]: 并发 rea.base.install 请求会为同一个安装任务启动两个 runner",
+    "module": "【通用】 Gateway",
+    "files": [
+      ".agents/agent-docs/bugfix/jiuwenswarm/gateway/channel_manager/web/B_20261203_2355_rea-install-single-runner.md",
+      "jiuwenswarm/gateway/channel_manager/web/rea_setup_handlers.py",
+      "tests/unit_tests/gateway/test_rea_setup_handlers_job_dedupe.py"
+    ],
+    "tests": [
+      "tests/unit_tests/gateway/test_rea_setup_handlers_job_dedupe.py::test_runner_id_released_after_runner_finishes",
+      "tests/unit_tests/gateway/test_rea_setup_handlers_job_dedupe.py::test_concurrent_base_install_runs_install_once",
+      "tests/unit_tests/gateway/test_rea_setup_handlers_job_dedupe.py::test_base_install_after_finished_job_starts_new_runner",
+      "tests/unit_tests/gateway/test_rea_setup_handlers_job_dedupe.py::test_concurrent_enhanced_install_runs_runner_once"
+    ],
+    "test_files": [
+      "tests/unit_tests/gateway/test_rea_setup_handlers_job_dedupe.py"
+    ],
+    "images": {
+      "bug": "images/N4-01-bug.png",
+      "fix": "images/N4-01-fix.png"
+    }
+  },
+  {
+    "id": "N4-03",
+    "branch": "fix/N4-03-auto-harness-token-file-mode",
+    "commit": "0a67318e6",
+    "base": "96e734d91",
+    "pr_title": "fix(config): store auto-harness config with owner-only permissions",
+    "issue_title": "[Bug]: TUI 保存的 GitCode Access Token 以 0644 明文写入 auto-harness/config.yaml",
+    "module": "【通用】 AutoHarness",
+    "files": [
+      ".agents/agent-docs/bugfix/jiuwenswarm/common/config_panel/B_20261203_2356_auto-harness-token-file-mode.md",
+      "jiuwenswarm/common/config_panel/tui_models_handlers.py",
+      "tests/unit_tests/common/test_tui_auto_harness_config_permissions.py"
+    ],
+    "tests": [
+      "tests/unit_tests/common/test_tui_auto_harness_config_permissions.py::test_new_config_file_is_created_owner_only",
+      "tests/unit_tests/common/test_tui_auto_harness_config_permissions.py::test_saving_token_tightens_existing_world_readable_file",
+      "tests/unit_tests/common/test_tui_auto_harness_config_permissions.py::test_save_propagates_write_failure_after_tightening",
+      "tests/unit_tests/common/test_tui_auto_harness_config_permissions.py::test_read_only_file_stays_read_only_and_write_fails"
+    ],
+    "test_files": [
+      "tests/unit_tests/common/test_tui_auto_harness_config_permissions.py"
+    ],
+    "images": {
+      "bug": "images/N4-03-bug.png",
+      "fix": "images/N4-03-fix.png"
+    }
+  },
+  {
+    "id": "N4-04",
+    "branch": "fix/N4-04-config-sync-failure-reload",
+    "commit": "fef08958e",
+    "base": "96e734d91",
+    "pr_title": "fix(config): reload committed YAML switches when TUI models sync fails",
+    "issue_title": "[Bug]: TUI config.set 同步 models/embed 失败时，已写入 config.yaml 的开关不会触发 AgentServer 热重载",
+    "module": "【通用】 TUI",
+    "files": [
+      ".agents/agent-docs/bugfix/jiuwenswarm/common/config_panel/B_20261203_2356_config-sync-failure-reload.md",
+      "jiuwenswarm/common/config_panel/tui_models_handlers.py",
+      "tests/unit_tests/common/test_tui_config_set_partial_failure_reload.py"
+    ],
+    "tests": [
+      "tests/unit_tests/common/test_tui_config_set_partial_failure_reload.py::test_sync_failure_reloads_committed_yaml_switch",
+      "tests/unit_tests/common/test_tui_config_set_partial_failure_reload.py::test_sync_failure_without_yaml_switch_skips_reload",
+      "tests/unit_tests/common/test_tui_config_set_partial_failure_reload.py::test_sync_failure_reload_error_is_logged_not_raised"
+    ],
+    "test_files": [
+      "tests/unit_tests/common/test_tui_config_set_partial_failure_reload.py"
+    ],
+    "images": {
+      "bug": "images/N4-04-bug.png",
+      "fix": "images/N4-04-fix.png"
+    }
+  },
+  {
+    "id": "N5-01",
+    "branch": "fix/N5-01-proxy-delete-clears-route-state",
+    "commit": "6f9861e92",
+    "base": "96e734d91",
+    "pr_title": "fix(jiuwenbox): clear enabled prefix and state when deleting a proxy route",
+    "issue_title": "[Bug]: 删除代理路由不清理运行态启用集合与 route_states，同名重建的路由显示 stopped 却立即转发（带新 key），且已删路由阻止全局监听停止",
+    "module": "【通用】 Sandbox",
+    "files": [
+      ".agents/agent-docs/bugfix/jiuwenbox/proxy/B_20261203_2358_proxy-delete-clears-route-state.md",
+      "jiuwenbox/src/jiuwenbox/proxy/inference_privacy_proxy_manager.py",
+      "jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py"
+    ],
+    "tests": [
+      "jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py::test_recreated_route_does_not_forward_until_started",
+      "jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py::test_delete_running_route_then_stop_rest_stops_listener",
+      "jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py::test_delete_only_running_route_leaves_nothing_forwarding",
+      "jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py::test_delete_never_started_route_clears_state",
+      "jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py::test_delete_returns_promptly_with_idle_keepalive_client",
+      "jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py::test_delete_nonexistent_route_raises"
+    ],
+    "test_files": [
+      "jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py"
+    ],
+    "images": {
+      "bug": "images/N5-01-bug.png",
+      "fix": "images/N5-01-fix.png"
+    }
+  },
+  {
+    "id": "N5-02",
+    "branch": "fix/N5-02-proxy-readd-after-last-delete",
+    "commit": "29682da5f",
+    "base": "96e734d91",
+    "pr_title": "fix(jiuwenbox): keep global proxy after deleting the last route",
+    "issue_title": "[Bug]: 删除最后一条代理路由会销毁全局代理并丢失 listen_port，之后 POST /proxies 恒返回 503，只能重启服务恢复",
+    "module": "【通用】 Sandbox",
+    "files": [
+      ".agents/agent-docs/bugfix/jiuwenbox/proxy/B_20261203_2359_proxy-readd-after-last-delete.md",
+      "jiuwenbox/src/jiuwenbox/proxy/inference_privacy_proxy_manager.py",
+      "jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py"
+    ],
+    "tests": [
+      "jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py::test_delete_last_route_stops_listener_and_keeps_service",
+      "jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py::test_rest_readd_after_deleting_last_route",
+      "jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py::test_rest_still_503_when_proxy_never_configured",
+      "jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py::test_delete_last_never_started_route_keeps_instance",
+      "jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py::test_delete_last_route_stop_failure_is_logged"
+    ],
+    "test_files": [
+      "jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py"
+    ],
+    "images": {
+      "bug": "images/N5-02-bug.png",
+      "fix": "images/N5-02-fix.png"
+    }
+  },
+  {
+    "id": "N5-03",
+    "branch": "fix/N5-03-lite-cidr-allowlist",
+    "commit": "28a683d28",
+    "base": "96e734d91",
+    "pr_title": "fix(jiuwenbox): reject CIDR ranges and keep public IPv6 hosts in Lite egress allow-list",
+    "issue_title": "[Bug]: Lite runtime 把 egress.allowed_ips 的 CIDR 截成网络地址单点、IPv6 条目静默丢弃，沙箱创建成功但允许的网段实际不可达",
+    "module": "【通用】 Sandbox",
+    "files": [
+      ".agents/agent-docs/bugfix/jiuwenbox/server/B_20261203_2353_lite-cidr-allowlist.md",
+      "jiuwenbox/README.md",
+      "jiuwenbox/README_CN.md",
+      "jiuwenbox/src/jiuwenbox/server/runtime/lite.py",
+      "jiuwenbox/tests/unit/test_lite_runtime.py"
+    ],
+    "tests": [
+      "jiuwenbox/tests/unit/test_lite_runtime.py::test_allowed_ip_range_rejected_at_create_not_truncated",
+      "jiuwenbox/tests/unit/test_lite_runtime.py::test_allowed_ip_range_fails_lite_create",
+      "jiuwenbox/tests/unit/test_lite_runtime.py::test_allowed_single_host_ipv4_and_ipv6_become_endpoints",
+      "jiuwenbox/tests/unit/test_lite_runtime.py::test_unspecified_non_public_ipv6_or_unparseable_allowed_ip_dropped",
+      "jiuwenbox/tests/unit/test_lite_runtime.py::test_dropped_allowed_ip_does_not_block_create",
+      "jiuwenbox/tests/unit/test_lite_runtime.py::test_blocked_ipv6_host_dropped",
+      "jiuwenbox/tests/unit/test_lite_runtime.py::test_allowed_range_inside_blocked_range_dropped"
+    ],
+    "test_files": [
+      "jiuwenbox/tests/unit/test_lite_runtime.py"
+    ],
+    "images": {
+      "bug": "images/N5-03-bug.png",
+      "fix": "images/N5-03-fix.png"
+    }
+  },
+  {
+    "id": "N5-04",
+    "branch": "fix/N5-04-proxy-update-keeps-routes-enabled",
+    "commit": "f04341b7a",
+    "base": "96e734d91",
+    "pr_title": "fix(jiuwenbox): keep running proxy routes enabled after route update",
+    "issue_title": "[Bug]: 运行中更新任一代理路由（PUT /proxies/{name}）后全局代理重建但未重新启用路由，所有路由仍显示 running 却全部返回 404",
+    "module": "【通用】 Sandbox",
+    "files": [
+      ".agents/agent-docs/bugfix/jiuwenbox/proxy/B_20261203_2357_proxy-update-keeps-routes-enabled.md",
+      "jiuwenbox/src/jiuwenbox/proxy/inference_privacy_proxy_manager.py",
+      "jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py"
+    ],
+    "tests": [
+      "jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py::test_update_running_route_keeps_all_running_routes_forwarding",
+      "jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py::test_update_keeps_stopped_routes_disabled",
+      "jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py::test_update_while_stopped_does_not_start_listener",
+      "jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py::test_update_restart_failure_reports_error"
+    ],
+    "test_files": [
+      "jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py"
+    ],
+    "images": {
+      "bug": "images/N5-04-bug.png",
+      "fix": "images/N5-04-fix.png"
+    }
   }
 ]

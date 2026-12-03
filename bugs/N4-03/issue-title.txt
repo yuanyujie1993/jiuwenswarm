@@ -1,0 +1,1 @@
+[Bug]: TUI 保存的 GitCode Access Token 以 0644 明文写入 auto-harness/config.yaml

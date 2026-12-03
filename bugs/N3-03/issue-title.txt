@@ -1,0 +1,1 @@
+[Bug]: submit_evolution_and_notify 在事件循环上同步哈希成员技能全部文件并 fsync 写入，阻塞整个 AgentServer

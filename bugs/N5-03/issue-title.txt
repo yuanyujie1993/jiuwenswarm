@@ -1,0 +1,1 @@
+[Bug]: Lite runtime 把 egress.allowed_ips 的 CIDR 截成网络地址单点、IPv6 条目静默丢弃，沙箱创建成功但允许的网段实际不可达

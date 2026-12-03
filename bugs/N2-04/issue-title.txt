@@ -1,0 +1,1 @@
+[Bug]: read_spreadsheet 超出 max_chars 截断后仍声称显示整页且丢失翻页提示，导致行被静默跳过

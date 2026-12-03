@@ -1,0 +1,1 @@
+[Bug]: TUI config.set 同步 models/embed 失败时，已写入 config.yaml 的开关不会触发 AgentServer 热重载

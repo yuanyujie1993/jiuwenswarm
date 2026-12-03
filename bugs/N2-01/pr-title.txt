@@ -1,0 +1,1 @@
+fix(tools): report original line numbers in diff_files when ignoring blank lines
