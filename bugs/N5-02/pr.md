@@ -21,7 +21,7 @@ Fixes #<Issue 编号>
 **Test Plan and Test result：What scenarios were tested, and what were the verification results（Function, performance, reliability, etc.）**：
 
 - 测试文件：`jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py`
-- 结果：新增用例在修复前失败、修复后通过；与 N5-01、N5-04 合并后三个 spike 通过；改动行与分支覆盖 100%；spike 通过。
+- 结果：新增用例在修复前失败、修复后通过；与修改同一文件的另外两个代理路由修复合并后三个 复现脚本 通过；改动行与分支覆盖 100%；复现脚本 通过。
 - 已知遗留：见 B 文档。
 
 修复后在本分支上运行同样的复现脚本与新增回归用例：

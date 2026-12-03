@@ -21,7 +21,7 @@ Fixes #<Issue 编号>
 **Test Plan and Test result：What scenarios were tested, and what were the verification results（Function, performance, reliability, etc.）**：
 
 - 测试文件：`jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py`
-- 结果：6 个通过（4 个在修复前失败）；与 N5-02、N5-04 合并后，随机生命周期测试串行与并发各 150 组 0 违规；改动行与分支覆盖 100%；spike 通过。
+- 结果：6 个通过（4 个在修复前失败）；与修改同一文件的另外两个代理路由修复合并后，随机生命周期测试串行与并发各 150 组 0 违规；改动行与分支覆盖 100%；复现脚本 通过。
 - 已知遗留：删除唯一 running 路由、其余已停止时监听保留，但不转发、不注入 key（与 develop 一致）。
 
 修复后在本分支上运行同样的复现脚本与新增回归用例：

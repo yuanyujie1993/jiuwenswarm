@@ -21,7 +21,7 @@ Fixes #<Issue 编号>
 **Test Plan and Test result：What scenarios were tested, and what were the verification results（Function, performance, reliability, etc.）**：
 
 - 测试文件：`tests/unit_tests/agents/test_spreadsheet_tools.py`
-- 结果：25 个通过；2100 个随机表格：不截断时与 develop 逐字一致，按提示翻页每行恰好读到一次（含超过 100000 字符的行）；性能与 develop 持平；改动行与分支覆盖 100%；spike 通过。
+- 结果：25 个通过；2100 个随机表格：不截断时与 develop 逐字一致，按提示翻页每行恰好读到一次（含超过 100000 字符的行）；性能与 develop 持平；改动行与分支覆盖 100%；复现脚本 通过。
 - 已知遗留：仅表头和起始行越界的提前返回路径不按 `max_chars` 截断（develop 既有）。
 
 修复后在本分支上运行同样的复现脚本与新增回归用例：

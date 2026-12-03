@@ -21,7 +21,7 @@ Fixes #<Issue 编号>
 **Test Plan and Test result：What scenarios were tested, and what were the verification results（Function, performance, reliability, etc.）**：
 
 - 测试文件：`tests/unit_tests/agentserver/test_expert_team_batch.py`, `tests/integration/test_expert_team_batch_owner.py`
-- 结果：34 个通过；专家团与组织相关 9 个文件 248 通过；新增 5 个用例中取消与写入相关的在修复前失败；改动行与分支覆盖 100%；spike 通过。
+- 结果：34 个通过；专家团与组织相关 9 个文件 248 通过；新增 5 个用例中取消与写入相关的在修复前失败；改动行与分支覆盖 100%；复现脚本 通过。
 - 已知遗留：事件循环关闭（如 `asyncio.run` 收尾）时不再等待写入，但线程中的写入仍会完成，不产生半写数据。
 
 修复后在本分支上运行同样的复现脚本与新增回归用例：

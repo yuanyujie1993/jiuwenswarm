@@ -29,7 +29,7 @@ Fixes #<Issue 编号>
 
 - 测试文件：`tests/agents/swarm/test_group_turn.py`, `tests/agents/swarm/test_group_route.py`
 - 结果：107 通过、1 跳过；两个泄漏用例在 develop 上失败；改动行与分支覆盖 100%。`tests/agents/swarm` 全量的 27 个失败在 develop 上完全相同，是原有失败。
-- 已知遗留：接收新消息后，模型若仍就上一条已委派的任务发“处理中”确认，这条会被算作新消息的回复（develop 则一律拒绝，导致新消息拿不到回复）。原 spike 直接改写 `TURN_KEY`，不经过 `on_user_message`，所以仍报失败；改成走真实 `on_user_message` 的版本可以通过。
+- 已知遗留：接收新消息后，模型若仍就上一条已委派的任务发“处理中”确认，这条会被算作新消息的回复（develop 则一律拒绝，导致新消息拿不到回复）。原复现脚本 直接改写 `TURN_KEY`，不经过 `on_user_message`，所以仍报失败；改成走真实 `on_user_message` 的版本可以通过。
 
 修复后在本分支上运行同样的复现脚本与新增回归用例：
 

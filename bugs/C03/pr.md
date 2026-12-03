@@ -26,7 +26,7 @@ Fixes #<Issue 编号>
 **Test Plan and Test result：What scenarios were tested, and what were the verification results（Function, performance, reliability, etc.）**：
 
 - 测试文件：`tests/unit_tests/agentserver/test_cron_storage_rail.py`
-- 结果：27 个通过（develop 上新增的 4 个 `write_memory` 用例失败）；相关 90 个通过；改动行与分支覆盖 100%；spike 通过。
+- 结果：27 个通过（develop 上新增的 4 个 `write_memory` 用例失败）；相关 90 个通过；改动行与分支覆盖 100%；复现脚本 通过。
 - 已知遗留：memory 目录中若预先存在指向 cron 文件的符号链接，写入会跟随链接；develop 上的 `edit_memory` 本来就有同样问题，需要在 SDK 写入前校验真实路径，属于另一个问题。
 
 修复后在本分支上运行同样的复现脚本与新增回归用例：

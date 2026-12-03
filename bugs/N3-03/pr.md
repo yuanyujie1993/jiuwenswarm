@@ -22,7 +22,7 @@ Fixes #<Issue 编号>
 
 - 测试文件：`tests/unit_tests/symphony/test_skillpack_tool.py`
 - 结果：`tests/unit_tests/symphony` 439 通过；事件循环最长停顿从约 0.3s 降到 0.014s；改动行与分支覆盖 100%。
-- 已知遗留：证据记录的小 JSON 写入和 fsync 有意留在事件循环上（与 develop 一致，避免锁竞争），所以 spike 中 `record_trace` 一行仍报 FAIL；哈希期间被取消时，本次运行失去沉淀资格，不会写坏数据。
+- 已知遗留：证据记录的小 JSON 写入和 fsync 有意留在事件循环上（与 develop 一致，避免锁竞争），所以 复现脚本 中 `record_trace` 一行仍报 FAIL；哈希期间被取消时，本次运行失去沉淀资格，不会写坏数据。
 
 修复后在本分支上运行同样的复现脚本与新增回归用例：
 

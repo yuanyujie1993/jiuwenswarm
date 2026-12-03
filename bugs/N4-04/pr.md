@@ -21,7 +21,7 @@ Fixes #<Issue 编号>
 **Test Plan and Test result：What scenarios were tested, and what were the verification results（Function, performance, reliability, etc.）**：
 
 - 测试文件：`tests/unit_tests/common/test_tui_config_set_partial_failure_reload.py`
-- 结果：3 个通过（2 个在修复前失败）；相关 181 通过；与 N4-03 合并无冲突；改动行与分支覆盖 100%；spike 通过。
+- 结果：3 个通过（2 个在修复前失败）；相关 181 通过；与修改同一文件的 auto-harness 配置权限修复合并无冲突；改动行与分支覆盖 100%；复现脚本 通过。
 - 已知遗留：无。函数定义前移是纯移动（`git diff --color-moved` 可见）。
 
 修复后在本分支上运行同样的复现脚本与新增回归用例：

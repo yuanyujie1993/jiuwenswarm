@@ -21,7 +21,7 @@ Fixes #<Issue 编号>
 **Test Plan and Test result：What scenarios were tested, and what were the verification results（Function, performance, reliability, etc.）**：
 
 - 测试文件：`jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py`
-- 结果：4 个通过（2 个在修复前失败）；与 N5-01、N5-02 合并后随机测试 0 违规；改动行与分支覆盖 100%；spike 通过。
+- 结果：4 个通过（2 个在修复前失败）；与修改同一文件的另外两个代理路由修复合并后随机测试 0 违规；改动行与分支覆盖 100%；复现脚本 通过。
 - 已知遗留：重启时端口被占用，路由仍显示 running，需先 stop 再 start（develop 既有）。
 
 修复后在本分支上运行同样的复现脚本与新增回归用例：

@@ -24,7 +24,7 @@ Fixes #<Issue 编号>
 **Test Plan and Test result：What scenarios were tested, and what were the verification results（Function, performance, reliability, etc.）**：
 
 - 测试文件：`tests/unit_tests/server/test_group_task_continuation.py`
-- 结果：新增参数化回归用例（单个与批量取消、`["C"]` 等）在 develop 上失败、修复后通过；改动行与分支覆盖 100%；spike 通过。
+- 结果：新增参数化回归用例（单个与批量取消、`["C"]` 等）在 develop 上失败、修复后通过；改动行与分支覆盖 100%；复现脚本 通过。
 - 已知遗留：无。
 
 修复后在本分支上运行同样的复现脚本与新增回归用例：

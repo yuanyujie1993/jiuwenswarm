@@ -21,7 +21,7 @@ Fixes #<Issue 编号>
 **Test Plan and Test result：What scenarios were tested, and what were the verification results（Function, performance, reliability, etc.）**：
 
 - 测试文件：`tests/unit_tests/runtime/test_runtime_session_coordinator.py`
-- 结果：65 个通过；`tests/unit_tests/runtime` 1390 通过；4 个满缓冲区断开用例在修复前失败（带超时，不会卡住 CI）；改动行与分支覆盖 100%；spike 通过。
+- 结果：65 个通过；`tests/unit_tests/runtime` 1390 通过；4 个满缓冲区断开用例在修复前失败（带超时，不会卡住 CI）；改动行与分支覆盖 100%；复现脚本 通过。
 - 已知遗留：数据源吞掉取消后继续产出并再次填满缓冲区时仍会阻塞，develop 同样如此。
 
 修复后在本分支上运行同样的复现脚本与新增回归用例：

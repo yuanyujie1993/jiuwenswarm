@@ -27,7 +27,7 @@ Fixes #<Issue 编号>
 **Test Plan and Test result：What scenarios were tested, and what were the verification results（Function, performance, reliability, etc.）**：
 
 - 测试文件：`tests/unit_tests/agentserver/memory/`
-- 结果：设置 `JIUWENSWARM_DATA_DIR` 与只设置 `JIUWENSWARM_HOME` 两种环境下，均为 367 通过、5 跳过；新用例在 develop 上 5 个失败；改动行与分支覆盖 100%；spike 三种场景通过。
+- 结果：设置 `JIUWENSWARM_DATA_DIR` 与只设置 `JIUWENSWARM_HOME` 两种环境下，均为 367 通过、5 跳过；新用例在 develop 上 5 个失败；改动行与分支覆盖 100%；复现脚本 三种场景通过。
 - 已知遗留：`PLUGIN_ROOT` 改为只读兼容属性，给它赋值不再能重定向插件目录（仓库内没有这种用法）。
 
 修复后在本分支上运行同样的复现脚本与新增回归用例：

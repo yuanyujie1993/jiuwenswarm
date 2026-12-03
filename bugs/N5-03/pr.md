@@ -21,7 +21,7 @@ Fixes #<Issue 编号>
 **Test Plan and Test result：What scenarios were tested, and what were the verification results（Function, performance, reliability, etc.）**：
 
 - 测试文件：`jiuwenbox/tests/unit/test_lite_runtime.py`
-- 结果：88 个通过；23 种配置探针与 develop 对比，只有公网网段被拒、公网 IPv6 单主机放行两处变化；改动行与分支覆盖 100%；spike 通过。
+- 结果：88 个通过；23 种配置探针与 develop 对比，只有公网网段被拒、公网 IPv6 单主机放行两处变化；改动行与分支覆盖 100%；复现脚本 通过。
 - 已知遗留：已有 Lite 沙箱的 policy 若含公网网段，start/restart 会失败，需要重建；`1.1.1.1/33` 这类非法前缀改为丢弃。
 
 修复后在本分支上运行同样的复现脚本与新增回归用例：

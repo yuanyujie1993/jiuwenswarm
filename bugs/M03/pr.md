@@ -38,7 +38,7 @@ Fixes #<Issue 编号>
 
 - 测试文件：`tests/agents/swarm/test_group_org_bootstrap.py`, `tests/agents/swarm/ -k group_org`
 - 结果：`-k group_org` 共 236 个通过；改动语句 31/31、分支全覆盖；用真实 SystemPromptBuilder 验证首启 prompt 与 develop 逐字节一致；穷举 follow-up 与组织轮次的交错顺序，没有任何一种比 develop 差。
-- 已知遗留：follow-up 复用时，首启烘焙的角色文本仍可能与 follow-up 指令矛盾（与 develop 相同，留给 M06 并发问题一并处理）。原 spike 仍报失败：它要求 prompt 里只出现一种角色文本，而首启 prompt 必须保持不变，所以烘焙文本会一直留着。
+- 已知遗留：follow-up 复用时，首启烘焙的角色文本仍可能与 follow-up 指令矛盾（与 develop 相同，留待同类并发问题一并处理）。原复现脚本 仍报失败：它要求 prompt 里只出现一种角色文本，而首启 prompt 必须保持不变，所以烘焙文本会一直留着。
 
 修复后在本分支上运行同样的复现脚本与新增回归用例：
 

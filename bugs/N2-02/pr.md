@@ -21,7 +21,7 @@ Fixes #<Issue 编号>
 **Test Plan and Test result：What scenarios were tested, and what were the verification results（Function, performance, reliability, etc.）**：
 
 - 测试文件：`tests/unit_tests/test_user_todo_writes.py`
-- 结果：12 个通过；13 万轮随机读写：旧格式文件读回与 develop 一致，新写入无损往返；改动行与分支覆盖 100%；spike 通过。
+- 结果：12 个通过；13 万轮随机读写：旧格式文件读回与 develop 一致，新写入无损往返；改动行与分支覆盖 100%；复现脚本 通过。
 - 已知遗留：降级到修复前版本时，带转义标记的条目会显示转义文本（不会截断）。
 
 修复后在本分支上运行同样的复现脚本与新增回归用例：

@@ -21,7 +21,7 @@ Fixes #<Issue 编号>
 **Test Plan and Test result：What scenarios were tested, and what were the verification results（Function, performance, reliability, etc.）**：
 
 - 测试文件：`tests/unit_tests/common/test_tui_auto_harness_config_permissions.py`
-- 结果：4 个通过（修复前全部失败）；9 种原始权限实测只收紧、不放宽，只读文件仍写入失败；相关 182 通过；改动行与分支覆盖 100%；spike 通过。
+- 结果：4 个通过（修复前全部失败）；9 种原始权限实测只收紧、不放宽，只读文件仍写入失败；相关 182 通过；改动行与分支覆盖 100%；复现脚本 通过。
 - 已知遗留：文件属于其他用户但本用户可写时，chmod 会报 EPERM（与 `.env` 处理一致）。
 
 修复后在本分支上运行同样的复现脚本与新增回归用例：

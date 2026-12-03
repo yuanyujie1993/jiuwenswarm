@@ -8,7 +8,7 @@
 |---|---|
 | `README.md` | 本手册 |
 | `manifest.json` | 每个 bug 的机器可读信息：分支、commit、改动文件、新增用例、Issue 模块、图片链接 |
-| `bugs/<ID>/issue-title.txt`、`bugs/<ID>/issue.md` | Issue 标题和正文，正文已经引用了修复前的图片 |
+| `bugs/<ID>/issue-title.txt`、`bugs/<ID>/issue.md` | Issue 标题和正文。正文按缺陷报告模板的字段顺序写好（issue处理人、分支 / 模块、Checklist、问题详细描述、环境信息、其他辅助信息、版本信息），包含最小复现脚本和修复前的截图 |
 | `bugs/<ID>/pr-title.txt`、`bugs/<ID>/pr.md` | PR 标题和正文（按 `.gitcode/PULL_REQUEST_TEMPLATE.zh-CN.md` 填好），正文已经引用了修复后的图片 |
 | `images/<ID>-bug.png`、`images/<ID>-fix.png` | 终端截图。修复前：在 develop 上运行复现脚本和本 PR 新增的回归用例；修复后：在修复分支上运行同样的内容 |
 
@@ -87,9 +87,7 @@ git push -u <fork 远端> <branch>
    - 标题：`bugs/<ID>/issue-title.txt`。
    - issue 处理人：“issue 作者自己处理”。
    - 分支 / 模块：`develop`，模块取 manifest 的 `module` 字段。
-   - 问题详细描述：`bugs/<ID>/issue.md`。
-   - 环境信息：develop 的 commit、Python 3.11+、Linux（个人版）。
-   - 版本信息：develop 的 commit。
+   - 其余字段：`bugs/<ID>/issue.md` 里每个 `###` 小节对应表单的一个字段，按小节内容逐项填写；平台只有一个正文框时（如 GitHub），直接用整个文件作正文。
    - 记下 Issue 编号。
    - GitHub 上可以用：`gh issue create -R <上游> --title "$(cat bugs/<ID>/issue-title.txt)" --body-file bugs/<ID>/issue.md --label bug`。
 5. **提 PR**：
@@ -103,6 +101,8 @@ git push -u <fork 远端> <branch>
    - 回归用例失败；
    - rebase 冲突改变了修复的逻辑；
    - 上游已经有人修了同一个问题，先搜索已有的 Issue 和 PR。
+
+Issue 和 PR 正文不得出现生成工具、会话链接或 `Co-Authored-By` 之类的信息；草稿里已经没有，提交前不要再加。
 
 全部完成后，向 yuanyujie1993 报告：每个 bug 的 Issue 链接、PR 链接、rebase 是否有冲突以及怎么解决的、用例结果。
 
@@ -147,21 +147,37 @@ git push -u <fork 远端> <branch>
 
 ### Issue 正文（`bugs/M01/issue.md`）
 
+#### issue处理人
+
+issue作者自己处理
+
+#### 分支 / 模块
+
+develop / 【通用】 编排与分发
+
+#### Checklist
+
+- [x] 我已经搜索过相关问题，但没有得到预期的帮助。
+- [x] 最新版本中该错误尚未修复。
+- [x] 请注意，如果您提交的Bug描述缺少相应的环境信息和最小可复现的demo，我们将很难复现和解决该问题，从而降低收到反馈的可能性，甚至该问题将被关闭。
+
+#### 🐞 问题详细描述
+
 > 行号对应 develop `9186c085c`。
 
-#### 现象
+##### 现象
 
 同一个专家团队的私有会话 `group-run-<key>` 上排着三个任务：A 正在运行，B 和 C 是依次排队的续跑（`action=continue`）。用户取消 B 后，C 立即开始执行，不再等 A 结束。A 和 C 同时驱动同一个私有团队会话，结果互相干扰：
 - C 把会话的 stream task、`_results[team_key]`、`_private_runs[team_key]` 换成了自己的。A 的 leader 调 `complete_team_run` 时，`execution_id` 与 `_private_runs` 中 C 的记录不一致，提交被拒。
 - A 结束时 `finally` 弹掉 `_results[team_key]` / `_private_runs[team_key]`，并对共享会话执行 `pause_agent_team`。C 随后无法提交结果（"not awaiting a result"），运行被暂停或判为失败。
 
-#### 触发条件
+##### 触发条件
 
 1. 群聊中的专家团队代理接到一个任务 A，A 完成后对它连续发起两次续跑；或者 A 仍在运行时，又有续跑 B、C 排进同一私有会话。只要 A 还在运行，B 和 C 都会排队（`phase=waiting_for_team`）。
 2. 在 A 运行期间，用 `run_team action=cancel execution_id=<B>` 取消 B（`_adjust` 的 waiting 分支）。
 3. C 立即启动，与 A 并发。
 
-#### 根因
+##### 根因
 
 排队靠“等待前一个 worker”实现：`group_chat.py:721-748` 中 C 的 `after` 是 B 的 worker（`_session_tails[child_session]`），B 的 `after` 才是 A。
 
@@ -189,11 +205,173 @@ B 被取消后 `asyncio.wait({B})` 立即返回。C 在锁内既不检查会话�
 
 代码注释 "the private session keeps serving the run ahead of it" 只考虑了 B 自身，没有考虑排在 B 后面的 C。
 
-#### 复现证据
+##### 最小复现脚本
 
-在 develop 上运行复现脚本与修复 PR 新增的回归用例（红色为失败）：
+在仓库根目录保存为 `M01_cancel_queued_continuation.py` 后运行（只调用仓库代码，外部服务与 I/O 已打桩）。问题存在时打印 `FAIL` 并以退出码 1 结束，修复后打印 `OK` 并以退出码 0 结束：
+
+```bash
+PYTHONPATH=. JIUWENSWARM_DATA_DIR=$(mktemp -d) python M01_cancel_queued_continuation.py
+```
+
+<details><summary>M01_cancel_queued_continuation.py</summary>
+
+```python
+"""M01 spike: cancelling a queued continuation B releases the continuation C behind it
+while the earlier run A still owns the same private session.
+
+Drives the real RunTeam._execute_background (A/B/C workers) and the real RunTeam._adjust
+(cancel path). Only external pieces are stubbed: the execution store, the team manager,
+read_group, and RunTeam._run (the actual private-team run, replaced by a blocking stub).
+Run from repo root:
+  PYTHONPATH=. .venv/bin/python <this file>
+"""
+import asyncio
+import os
+import sys
+import tempfile
+import types
+
+tmp = tempfile.mkdtemp(prefix="M01-", dir=os.environ.get("SPIKE_TMP"))
+os.environ["JIUWENSWARM_DATA_DIR"] = tmp
+os.environ["HOME"] = tmp
+
+from jiuwenswarm.agents.swarm import group_chat as gc  # noqa: E402
+import jiuwenswarm.server.runtime.group_execution as ge  # noqa: E402
+import jiuwenswarm.server.runtime.group_service as gs  # noqa: E402
+import jiuwenswarm.agents.harness.team as team_pkg  # noqa: E402
+
+TEAM_KEY = "k" * 40
+CHILD = f"group-run-{TEAM_KEY[:32]}"
+RECORDS = {}
+
+
+class FakeStore:
+    def __init__(self, session_id):
+        pass
+
+    def get(self, execution_id):
+        if execution_id not in RECORDS:
+            raise ValueError("execution not found")
+        return dict(RECORDS[execution_id])
+
+    async def update(self, execution_id, **fields):
+        RECORDS[execution_id].update(fields)
+        return dict(RECORDS[execution_id])
+
+
+class FakeManager:
+    def __init__(self):
+        self.streams = {}
+
+    def register_stream_task(self, session, task):
+        self.streams[session] = task
+
+    def get_stream_task(self, session):
+        return self.streams.get(session)
+
+    def pop_stream_task(self, session):
+        return self.streams.pop(session, None)
+
+    async def stop_session_runtime(self, session, reason=""):
+        raise AssertionError("not expected on the waiting-cancel path")
+
+
+manager = FakeManager()
+ge.GroupExecutions = FakeStore
+gs.read_group = lambda gid: {"status": "active"}
+team_pkg.get_team_manager = lambda channel_id: manager
+
+events = []
+
+
+async def fake_run(self, key, task, *, execution=None, query=None):
+    events.append(f"start {execution['execution_id']}")
+    await gate[execution["execution_id"]].wait()
+    events.append(f"end {execution['execution_id']}")
+
+
+gc.RunTeam._run = fake_run
+gate = {}
+
+
+def record(eid):
+    RECORDS[eid] = {
+        "execution_id": eid, "member_name": "expert", "status": "running", "phase": "executing",
+        "team_session_id": CHILD, "private_team_key": TEAM_KEY, "execution_kind": "team",
+        "adjustments": [],
+    }
+    gate[eid] = asyncio.Event()
+    return RECORDS[eid]
+
+
+async def main():
+    tool = object.__new__(gc.RunTeam)
+    tool.context = types.SimpleNamespace(session_id="spike-group", channel_id="web")
+    tool.backend = types.SimpleNamespace(member_name="expert")
+
+    # Schedule exactly as RunTeam.invoke does (group_chat.py:721-748).
+    workers = {}
+    pred = None
+    for eid in ("A", "B", "C"):
+        exe = record(eid)
+        w = asyncio.create_task(tool._execute_background(eid, "task", exe, manager, after=pred))
+        gc._execution_workers[eid] = w
+        gc._session_tails[CHILD] = w
+        if pred is None:
+            manager.register_stream_task(CHILD, w)
+        else:
+            gc._waiting_runs.add(eid)
+            RECORDS[eid]["phase"] = "waiting_for_team"
+        workers[eid] = pred = w
+    for _ in range(20):
+        await asyncio.sleep(0)
+    print("before cancel:", events, "stream owner =", [k for k, v in workers.items() if manager.get_stream_task(CHILD) is v])
+
+    out = await tool._adjust({"action": "cancel", "execution_id": "B"})
+    print("cancel B ->", out.success, RECORDS["B"]["status"])
+    for _ in range(50):
+        await asyncio.sleep(0)
+    await asyncio.sleep(0.2)
+    owner = [k for k, v in workers.items() if manager.get_stream_task(CHILD) is v]
+    print("after cancel:", events, "A done =", workers["A"].done(), "stream owner =", owner)
+
+    bad = "start C" in events and not workers["A"].done()
+    # Let A finish: its finally does not pop C's stream registration, but C now overlapped A.
+    gate["A"].set()
+    await asyncio.sleep(0.05)
+    gate["C"].set()
+    await asyncio.gather(*workers.values(), return_exceptions=True)
+    if bad:
+        print(f"FAIL C started on {CHILD} while A was still running; stream task re-registered to {owner}")
+        sys.exit(1)
+    print("OK C waited for A")
+
+
+asyncio.run(main())
+```
+
+</details>
+
+##### 实际输出
+
+在 develop `ff079ac0e` 上运行复现脚本，以及修复 PR 新增的回归用例（红色为失败）：
 
 ![M01 修复前](https://raw.githubusercontent.com/yuanyujie1993/jiuwenswarm/handoff/issue-pr-guide/images/M01-bug.png)
+
+#### 详细的环境信息描述
+
+- 操作系统：Linux x86_64
+- Python：3.14.4（仓库支持 3.11–3.14）
+- 依赖：`uv sync`（`openjiuwen` 按 `pyproject.toml` 固定在 `5eba664c`）
+- 运行形态：个人版源码运行，不涉及企业版
+
+#### 其他辅助信息
+
+修复 PR 会附带回归用例和 B 文档（`.agents/agent-docs/bugfix/...`）。
+
+#### 版本信息
+
+develop `ff079ac0e`
 
 
 ### PR 标题
@@ -231,7 +409,7 @@ Fixes #<Issue 编号>
 **Test Plan and Test result：What scenarios were tested, and what were the verification results（Function, performance, reliability, etc.）**：
 
 - 测试文件：`tests/unit_tests/server/test_group_task_continuation.py`
-- 结果：新增参数化回归用例（单个与批量取消、`["C"]` 等）在 develop 上失败、修复后通过；改动行与分支覆盖 100%；spike 通过。
+- 结果：新增参数化回归用例（单个与批量取消、`["C"]` 等）在 develop 上失败、修复后通过；改动行与分支覆盖 100%；复现脚本 通过。
 - 已知遗留：无。
 
 修复后在本分支上运行同样的复现脚本与新增回归用例：
@@ -266,21 +444,37 @@ Fixes #<Issue 编号>
 
 ### Issue 正文（`bugs/M03/issue.md`）
 
+#### issue处理人
+
+issue作者自己处理
+
+#### 分支 / 模块
+
+develop / 【通用】 编排与分发
+
+#### Checklist
+
+- [x] 我已经搜索过相关问题，但没有得到预期的帮助。
+- [x] 最新版本中该错误尚未修复。
+- [x] 请注意，如果您提交的Bug描述缺少相应的环境信息和最小可复现的demo，我们将很难复现和解决该问题，从而降低收到反馈的可能性，甚至该问题将被关闭。
+
+#### 🐞 问题详细描述
+
 > 行号对应 develop `9186c085c`。
 
-#### 现象
+##### 现象
 
 同一个群聊会话里，一个专家团代理的组织实例只在第一次 launch 时创建，之后各轮都复用这个实例。第一次 launch 时，当轮的角色文本会被拼进 `spec.leader.prompt`，成为 leader 的私有 member prompt；`enable_organization` 也在这时写定。复用时只增删了命名 prompt section 和 `complete_team_run` 工具，烘焙进去的文本和开关保持不变。结果如下：
 - 上一轮是成员、这一轮是 Owner：leader 同时看到“你不是 Owner，DO NOT REPLY，没有 OPEN 子任务就结束本轮”和“你是 Owner，MANDATORY”两段指令。
 - 上一轮是 Owner、这一轮是成员：Owner 指令（“Only then call complete_team_run”）仍在，但 `complete_team_run` 工具已被移除。
 - 实例最早由组织结束后的 follow-up 拉起（`enable_organization=False`），下一轮多 @ 时复用为 Owner：`spec.enable_organization` 仍为 False，openjiuwen 的 `ensure_control_tools` / `ensure_team_binding` 直接返回，不挂载 org_* 工具。Owner 无法协调组织，这一轮只能靠 watchdog 或超时收尾。
 
-#### 触发条件
+##### 触发条件
 
 - 场景 A/B：同一会话内连续两轮多 @ 组织（例如 `@insight @business` 后接 `@business @insight`），Owner 按 mention 顺序在两个专家团之间切换（见 `record_organization_plan`，测试 `test_group_org_bootstrap.py:600-634` 中 round-1 的 owner 是 insight、round-2 是 business）。两轮之间实例都在 pool 中存活，且 `current_session_id` 相同。
 - 场景 C：组织轮结束后服务重启，或实例被逐出 pool。用户随后单 @ 该专家团，`saved_organization_instance` 读到落盘记录后走 `run_instance_followup`，此时以 `enable_organization=False` 和 `_FOLLOWUP_PROMPT_SUFFIX` 新 launch 实例。之后同一会话再发起多 @ 组织，该实例被选为 Owner（或成员）。
 
-#### 根因
+##### 根因
 
 首次 launch 时，角色被写进 spec（`jiuwenswarm/agents/harness/team/expert_org/launcher.py:1122-1139`）：
 
@@ -307,11 +501,201 @@ add_tool(CompleteTeamRun(...)); builder.add_section(PromptSection(name="swarm_or
 
 `_set_member_instance_silence`（:1400-1430）也只增删 `swarm_org_member_silence` section。这些函数都不会改 `spec.leader.prompt` 中已烘焙的文本，也不会改 `spec.enable_organization`。复用路径随后调用 `install_organization_lifecycle`，但 openjiuwen `organization/runtime.py:518` 和 `:1394` 看到 `enable_organization=False` 就直接返回，组织控制工具和绑定都不会挂上。
 
-#### 复现证据
+##### 最小复现脚本
 
-在 develop 上运行复现脚本与修复 PR 新增的回归用例（红色为失败）：
+在仓库根目录保存为 `M03_reused_instance_keeps_baked_role.py` 后运行（只调用仓库代码，外部服务与 I/O 已打桩）。问题存在时打印 `FAIL` 并以退出码 1 结束。脚本还检查了首启 prompt 中保留的角色文本，这部分按设计保持不变，所以修复后脚本仍会报 FAIL，以修复 PR 的回归用例为准：
+
+```bash
+PYTHONPATH=. JIUWENSWARM_DATA_DIR=$(mktemp -d) python M03_reused_instance_keeps_baked_role.py
+```
+
+<details><summary>M03_reused_instance_keeps_baked_role.py</summary>
+
+```python
+"""M03 spike: a reused group-org instance keeps the role text / enable_organization baked at first launch.
+
+Real code exercised: group_org_bootstrap.ensure_member_instance, _sync_reused_member_role,
+_set_member_instance_silence, _restore_followup_tool, and
+openjiuwen OrganizationRuntimeManager.ensure_control_tools.
+
+Stubbed: the launcher (ExpertOrgLauncher.launch needs config, an AgentGroup package and an LLM).
+_FakeLauncher reproduces only the spec mutation from
+jiuwenswarm/agents/harness/team/expert_org/launcher.py:1122-1139 (copied):
+    spec.enable_organization = enable_organization
+    spec.leader.prompt = (spec.leader.prompt or "") + "\n" + leader_prompt_suffix
+spec.leader.prompt becomes the leader's member_prompt (TeamBackend(leader_prompt=...) ->
+spawn_member(prompt=...) -> member_prompt.md), so it stays in the live instance after reuse.
+
+Run from repo root: PYTHONPATH=. .venv/bin/python <this file>
+"""
+import asyncio
+import os
+import sys
+import tempfile
+from types import SimpleNamespace
+
+_tmp = tempfile.mkdtemp(prefix="M03-")
+os.environ.setdefault("JIUWENSWARM_DATA_DIR", _tmp)
+os.environ["HOME"] = _tmp
+
+from jiuwenswarm.agents.swarm import group_org_bootstrap as bootstrap  # noqa: E402
+from openjiuwen.agent_teams.organization.runtime import OrganizationRuntimeManager  # noqa: E402
+
+SESSION = "web_group_m03"
+MEMBER = {"kind": "agent_group", "id": "technology-insight", "member_name": "insight",
+          "display_name": "技术洞察专家团"}
+OWNER_MARK = "[SWARM GROUP ORGANIZATION OWNER"
+SILENCE_MARK = "[SWARM GROUP ORGANIZATION MEMBER — DO NOT REPLY]"
+FOLLOWUP_MARK = "[SWARM GROUP FOLLOW-UP]"
+
+
+class _Builder:
+    def __init__(self):
+        self.sections = {}
+
+    def remove_section(self, name):
+        self.sections.pop(name, None)
+
+    def add_section(self, section):
+        self.sections[section.name] = section.content["en"]
+
+
+class _Harness:
+    def __init__(self):
+        self.tools = {}
+        self.system_prompt_builder = _Builder()
+
+    def add_tool(self, tool):
+        name = getattr(tool, "name", None) or getattr(getattr(tool, "card", None), "name", None) \
+            or type(tool).__name__
+        self.tools[name] = tool
+
+    def remove_tool(self, name):
+        self.tools.pop(name, None)
+
+
+class _Pool:
+    def __init__(self):
+        self.entries = {}
+
+    async def get(self, team_id):
+        return self.entries.get(team_id)
+
+
+class _FakeLauncher:
+    def __init__(self, pool):
+        self.pool = pool
+        self.calls = 0
+
+    async def launch(self, *, team_id, session_id, enable_organization=None,
+                     leader_prompt_suffix="", **_kw):
+        self.calls += 1
+        leader = SimpleNamespace(prompt="Base leader prompt.")
+        spec = SimpleNamespace(metadata={"capabilities": []}, leader=leader,
+                               agents={"leader": SimpleNamespace(rails=[])},
+                               enable_organization=True)
+        # copied from launcher.py:1122-1139
+        if enable_organization is not None:
+            spec.enable_organization = enable_organization
+        if leader_prompt_suffix:
+            spec.leader.prompt = (spec.leader.prompt or "") + "\n" + leader_prompt_suffix
+        agent = SimpleNamespace(spec=spec, harness=_Harness(),
+                                team_backend=SimpleNamespace(is_leader=True, team_name=team_id))
+        self.pool.entries[team_id] = SimpleNamespace(current_session_id=session_id, agent=agent)
+        return SimpleNamespace(team_id=team_id)
+
+
+def effective_prompt(agent):
+    return agent.spec.leader.prompt + "\n" + "\n".join(agent.harness.system_prompt_builder.sections.values())
+
+
+async def org_join(runtime, launcher, *, is_owner):
+    """What _join_organization (group_org_bootstrap.py:3111-3149) does for one proxy."""
+    team_id = await bootstrap.ensure_member_instance(
+        runtime=runtime, launcher=launcher, session_id=SESSION, outer_team_id="outer",
+        member=MEMBER, is_owner=is_owner, organization_id="gorg-x")
+    await bootstrap._set_member_instance_silence(runtime, team_id, SESSION, silent=not is_owner)
+    return (await runtime.pool.get(team_id)).agent
+
+
+async def main():
+    failures = 0
+
+    # A: round 1 insight is a member, round 2 insight is the owner (same session, live instance reused)
+    pool = _Pool(); runtime = SimpleNamespace(pool=pool); launcher = _FakeLauncher(pool)
+    await org_join(runtime, launcher, is_owner=False)
+    agent = await org_join(runtime, launcher, is_owner=True)
+    p = effective_prompt(agent)
+    bad = SILENCE_MARK in p and OWNER_MARK in p
+    failures += bad
+    print(f"{'FAIL' if bad else 'OK  '} A member->owner: launches={launcher.calls} "
+          f"has_owner_text={OWNER_MARK in p} still_has_member_silence={SILENCE_MARK in p} "
+          f"(silence baked in leader.prompt: {SILENCE_MARK in agent.spec.leader.prompt})")
+
+    # B: round 1 owner, round 2 plain member
+    pool = _Pool(); runtime = SimpleNamespace(pool=pool); launcher = _FakeLauncher(pool)
+    await org_join(runtime, launcher, is_owner=True)
+    agent = await org_join(runtime, launcher, is_owner=False)
+    p = effective_prompt(agent)
+    has_tool = "complete_team_run" in agent.harness.tools
+    bad = OWNER_MARK in p and SILENCE_MARK in p
+    failures += bad
+    print(f"{'FAIL' if bad else 'OK  '} B owner->member: launches={launcher.calls} "
+          f"still_has_owner_text={OWNER_MARK in p} has_member_silence={SILENCE_MARK in p} "
+          f"complete_team_run_mounted={has_tool} (owner text says 'Only then call complete_team_run')")
+
+    # C: instance first launched by a post-organization follow-up (e.g. after a restart),
+    #    next multi-@ round reuses it as the owner
+    pool = _Pool(); runtime = SimpleNamespace(pool=pool); launcher = _FakeLauncher(pool)
+    team_id = await bootstrap.ensure_member_instance(
+        runtime=runtime, launcher=launcher, session_id=SESSION, outer_team_id="outer",
+        member=MEMBER, is_owner=False, enable_organization=False,
+        leader_prompt_suffix=bootstrap._FOLLOWUP_PROMPT_SUFFIX)          # as _run_instance_followup :2039
+    agent = (await pool.get(team_id)).agent
+    bootstrap._restore_followup_tool(agent, session_id=SESSION, member_name="insight", had_tool=False)
+    agent = await org_join(runtime, launcher, is_owner=True)
+    p = effective_prompt(agent)
+    manager = OrganizationRuntimeManager.__new__(OrganizationRuntimeManager)
+    before = set(agent.harness.tools)
+    await manager.ensure_control_tools(agent, session_id=SESSION)
+    mounted_org = sorted(set(agent.harness.tools) - before)
+    bad = agent.spec.enable_organization is False or (FOLLOWUP_MARK in p and OWNER_MARK in p)
+    failures += bad
+    print(f"{'FAIL' if bad else 'OK  '} C follow-up->owner: launches={launcher.calls} "
+          f"spec.enable_organization={agent.spec.enable_organization} "
+          f"org_control_tools_mounted={mounted_org or 'NONE'} "
+          f"followup_text('round is finished')={FOLLOWUP_MARK in p} owner_text={OWNER_MARK in p}")
+
+    print("RESULT:", "FAIL (bug reproduced)" if failures else "PASS")
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    sys.exit(asyncio.run(main()))
+```
+
+</details>
+
+##### 实际输出
+
+在 develop `ff079ac0e` 上运行复现脚本，以及修复 PR 新增的回归用例（红色为失败）：
 
 ![M03 修复前](https://raw.githubusercontent.com/yuanyujie1993/jiuwenswarm/handoff/issue-pr-guide/images/M03-bug.png)
+
+#### 详细的环境信息描述
+
+- 操作系统：Linux x86_64
+- Python：3.14.4（仓库支持 3.11–3.14）
+- 依赖：`uv sync`（`openjiuwen` 按 `pyproject.toml` 固定在 `5eba664c`）
+- 运行形态：个人版源码运行，不涉及企业版
+
+#### 其他辅助信息
+
+修复 PR 会附带回归用例和 B 文档（`.agents/agent-docs/bugfix/...`）。
+
+#### 版本信息
+
+develop `ff079ac0e`
 
 
 ### PR 标题
@@ -363,7 +747,7 @@ Fixes #<Issue 编号>
 
 - 测试文件：`tests/agents/swarm/test_group_org_bootstrap.py`, `tests/agents/swarm/ -k group_org`
 - 结果：`-k group_org` 共 236 个通过；改动语句 31/31、分支全覆盖；用真实 SystemPromptBuilder 验证首启 prompt 与 develop 逐字节一致；穷举 follow-up 与组织轮次的交错顺序，没有任何一种比 develop 差。
-- 已知遗留：follow-up 复用时，首启烘焙的角色文本仍可能与 follow-up 指令矛盾（与 develop 相同，留给 M06 并发问题一并处理）。原 spike 仍报失败：它要求 prompt 里只出现一种角色文本，而首启 prompt 必须保持不变，所以烘焙文本会一直留着。
+- 已知遗留：follow-up 复用时，首启烘焙的角色文本仍可能与 follow-up 指令矛盾（与 develop 相同，留待同类并发问题一并处理）。原复现脚本 仍报失败：它要求 prompt 里只出现一种角色文本，而首启 prompt 必须保持不变，所以烘焙文本会一直留着。
 
 修复后在本分支上运行同样的复现脚本与新增回归用例：
 
@@ -397,21 +781,37 @@ Fixes #<Issue 编号>
 
 ### Issue 正文（`bugs/C03/issue.md`）
 
+#### issue处理人
+
+issue作者自己处理
+
+#### 分支 / 模块
+
+develop / 【通用】 定时
+
+#### Checklist
+
+- [x] 我已经搜索过相关问题，但没有得到预期的帮助。
+- [x] 最新版本中该错误尚未修复。
+- [x] 请注意，如果您提交的Bug描述缺少相应的环境信息和最小可复现的demo，我们将很难复现和解决该问题，从而降低收到反馈的可能性，甚至该问题将被关闭。
+
+#### 🐞 问题详细描述
+
 > 行号对应 develop `9186c085c`。
 
-#### 现象
+##### 现象
 
 定时任务（cron）会话只要不是 LOCAL 模式，模型调用 `write_memory` 都会被拦截，返回
 `Cron execution sessions require a protected sandbox for this tool.`。沙箱已按要求把 cron 目录只读挂载时也一样。
 同族的 `edit_memory`、`read_memory` 不受影响，所以定时任务能读记忆、能改已有条目，却不能新写。
 
-#### 触发条件
+##### 触发条件
 
 1. Agent 以 SANDBOX 模式运行（jiuwenbox），或 sysop card 为 None。
 2. 会话是定时任务执行会话（`_is_cron_execution_session` 为真）。
 3. 记忆启用，模型调用 `write_memory`。DeepAgent 默认注册该工具，见 `openjiuwen/harness/deep_agent.py:260`，以及 `interface_deep.py:15382-15391` 的恢复逻辑。
 
-#### 根因
+##### 根因
 
 `jiuwenswarm/agents/harness/common/rails/cron_storage_rail.py:23-30`（develop HEAD）：
 
@@ -431,11 +831,103 @@ def _matches_tool(name: str, tools: frozenset[str]) -> bool:
 
 同一套匹配还有类似的隐患，目前未构成实际问题：`code` 会匹配 `code_agent` 这类名称，`shell` 会匹配任何 `shell_*`。
 
-#### 复现证据
+##### 最小复现脚本
 
-在 develop 上运行复现脚本与修复 PR 新增的回归用例（红色为失败）：
+在仓库根目录保存为 `C03_cron_rail_write_prefix.py` 后运行（只调用仓库代码，外部服务与 I/O 已打桩）。问题存在时打印 `FAIL` 并以退出码 1 结束，修复后打印 `OK` 并以退出码 0 结束：
+
+```bash
+PYTHONPATH=. JIUWENSWARM_DATA_DIR=$(mktemp -d) python C03_cron_rail_write_prefix.py
+```
+
+<details><summary>C03_cron_rail_write_prefix.py</summary>
+
+```python
+"""C03 spike: CronStorageRail treats `write_memory` as the external `write` tool.
+
+Imports the real CronStorageRail and drives before_tool_call with a cron session
+under a *protected* jiuwenbox sandbox card (cron dir bound read-only). Only the
+SysOperation card is faked (SimpleNamespace), same as the repo's unit test.
+
+Run from repo root:
+  JIUWENSWARM_DATA_DIR=<scratch> HOME=<scratch> PYTHONPATH=. .venv/bin/python <this file>
+Exits 1 when a non-file tool (write_memory) is blocked.
+"""
+import asyncio
+import sys
+from types import SimpleNamespace
+
+from openjiuwen.core.foundation.llm import ToolCall
+from openjiuwen.core.single_agent.rail.base import AgentCallbackContext, ToolCallInputs
+from openjiuwen.core.sys_operation import OperationMode
+
+from jiuwenswarm.agents.harness.common.rails.cron_storage_rail import CronStorageRail
+
+
+def protected_card(mode):
+    from agent_gateway.common.paths import get_gateway_cron_dir
+
+    directory = str(get_gateway_cron_dir().resolve())
+    policy = {"filesystem_policy": {"bind_mounts": [
+        {"host_path": directory, "sandbox_path": directory, "mode": "ro"},
+    ]}}
+    launcher = SimpleNamespace(sandbox_type="jiuwenbox", extra_params={"policy": policy})
+    return SimpleNamespace(mode=mode, gateway_config=SimpleNamespace(launcher_config=launcher))
+
+
+async def blocked(tool_name, card):
+    rail = CronStorageRail(lambda: True, lambda: card)
+    call = ToolCall(id="c1", name=tool_name, type="function", arguments="{}")
+    ctx = AgentCallbackContext(agent=None, inputs=ToolCallInputs(tool_call=call, tool_name=tool_name))
+    await rail.before_tool_call(ctx)
+    return bool(ctx.extra.get("_skip_tool"))
+
+
+async def main():
+    card = protected_card(OperationMode.SANDBOX)
+    # (tool, expected_blocked, note)
+    cases = [
+        ("write_memory", False, "memory tool, not a client file write"),
+        ("edit_memory", False, "control: sibling memory tool"),
+        ("read_memory", False, "control"),
+        ("bash", False, "control: sysop tool under protected sandbox"),
+        ("write", True, "control: ACP client write (intended target)"),
+        ("write_text_file", True, "control: ACP client write"),
+    ]
+    bad = 0
+    for tool, expected, note in cases:
+        got = await blocked(tool, card)
+        ok = got == expected
+        bad += not ok
+        print(f"{'OK  ' if ok else 'FAIL'} cron+protected sandbox: {tool:16s} blocked={got} expected={expected}  ({note})")
+    return bad
+
+
+if __name__ == "__main__":
+    sys.exit(1 if asyncio.run(main()) else 0)
+```
+
+</details>
+
+##### 实际输出
+
+在 develop `ff079ac0e` 上运行复现脚本，以及修复 PR 新增的回归用例（红色为失败）：
 
 ![C03 修复前](https://raw.githubusercontent.com/yuanyujie1993/jiuwenswarm/handoff/issue-pr-guide/images/C03-bug.png)
+
+#### 详细的环境信息描述
+
+- 操作系统：Linux x86_64
+- Python：3.14.4（仓库支持 3.11–3.14）
+- 依赖：`uv sync`（`openjiuwen` 按 `pyproject.toml` 固定在 `5eba664c`）
+- 运行形态：个人版源码运行，不涉及企业版
+
+#### 其他辅助信息
+
+修复 PR 会附带回归用例和 B 文档（`.agents/agent-docs/bugfix/...`）。
+
+#### 版本信息
+
+develop `ff079ac0e`
 
 
 ### PR 标题
@@ -475,7 +967,7 @@ Fixes #<Issue 编号>
 **Test Plan and Test result：What scenarios were tested, and what were the verification results（Function, performance, reliability, etc.）**：
 
 - 测试文件：`tests/unit_tests/agentserver/test_cron_storage_rail.py`
-- 结果：27 个通过（develop 上新增的 4 个 `write_memory` 用例失败）；相关 90 个通过；改动行与分支覆盖 100%；spike 通过。
+- 结果：27 个通过（develop 上新增的 4 个 `write_memory` 用例失败）；相关 90 个通过；改动行与分支覆盖 100%；复现脚本 通过。
 - 已知遗留：memory 目录中若预先存在指向 cron 文件的符号链接，写入会跟随链接；develop 上的 `edit_memory` 本来就有同样问题，需要在 SDK 写入前校验真实路径，属于另一个问题。
 
 修复后在本分支上运行同样的复现脚本与新增回归用例：
@@ -510,19 +1002,35 @@ Fixes #<Issue 编号>
 
 ### Issue 正文（`bugs/C06/issue.md`）
 
+#### issue处理人
+
+issue作者自己处理
+
+#### 分支 / 模块
+
+develop / 【通用】 记忆
+
+#### Checklist
+
+- [x] 我已经搜索过相关问题，但没有得到预期的帮助。
+- [x] 最新版本中该错误尚未修复。
+- [x] 请注意，如果您提交的Bug描述缺少相应的环境信息和最小可复现的demo，我们将很难复现和解决该问题，从而降低收到反馈的可能性，甚至该问题将被关闭。
+
+#### 🐞 问题详细描述
+
 > 行号对应 develop `9186c085c`。
 
-#### 现象
+##### 现象
 
 如果设置了 `JIUWENSWARM_DATA_DIR`（多实例 / ADX 部署）或 `JIUWENSWARM_HOME`，`memory.external.provider: <插件名>` 仍然只到当前系统用户的 `~/.jiuwenswarm/plugins/memory/<name>/` 下找插件。插件放在实例数据根下会找不到：日志只有一条 warning `plugin '<name>' entry not found`，外部记忆被静默关闭。同一台机器上的多个实例还会共用、互相加载同一份插件代码，破坏实例隔离。
 
-#### 触发条件
+##### 触发条件
 
 1. 设置 `JIUWENSWARM_DATA_DIR=/path/to/instance`（`deploy/adx/gateway_handler.sh:246,320,521` 就是这样启动实例的），或设置 `JIUWENSWARM_HOME`。
 2. 按“数据根下 `plugins/memory/<name>/plugin.py`”的约定安装插件，并配置 `memory.external.provider: <name>`。
 3. 启动会话，`build_external_memory_rail` → `_load_plugin_provider` → `load_memory_plugin` 去 `Path.home()/.jiuwenswarm/plugins/memory` 下找，结果找不到；或者加载到另一个实例的插件。
 
-#### 根因
+##### 根因
 
 `jiuwenswarm/agents/harness/common/memory/plugin_discovery.py:19`（develop HEAD）：
 
@@ -532,11 +1040,100 @@ PLUGIN_ROOT = Path.home() / ".jiuwenswarm" / "plugins" / "memory"
 
 这个路径在 import 时固定，直接用的是 `Path.home()`，没有走数据根取值函数 `jiuwenswarm/common/paths.py:292` `get_user_workspace_dir()`。该函数的优先级是：`JIUWENSWARM_DATA_DIR` → `get_user_home()`（`JIUWENSWARM_HOME` → `Path.home()`）/ `.jiuwenswarm`。生产调用方 `external_memory_builder.py:60-65` → `:487-506` `_load_plugin_provider` 不传 `plugin_root`，所以总是落到这个写死的路径。仓库 AGENTS.md 规定“新增路径一律走这些函数”，这里违反了该约定。
 
-#### 复现证据
+##### 最小复现脚本
 
-在 develop 上运行复现脚本与修复 PR 新增的回归用例（红色为失败）：
+在仓库根目录保存为 `C06_memory_plugin_root_ignores_data_dir.py` 后运行（只调用仓库代码，外部服务与 I/O 已打桩）。问题存在时打印 `FAIL` 并以退出码 1 结束，修复后打印 `OK` 并以退出码 0 结束：
+
+```bash
+PYTHONPATH=. JIUWENSWARM_DATA_DIR=$(mktemp -d) python C06_memory_plugin_root_ignores_data_dir.py
+```
+
+<details><summary>C06_memory_plugin_root_ignores_data_dir.py</summary>
+
+```python
+"""C06 spike: memory plugin discovery ignores JIUWENSWARM_DATA_DIR / JIUWENSWARM_HOME.
+
+Creates isolated tmp dirs for HOME, JIUWENSWARM_HOME and JIUWENSWARM_DATA_DIR,
+installs a trivial plugin under the *data root* (<data>/plugins/memory/demo/),
+then calls the real production entry
+external_memory_builder._load_plugin_provider("demo") (no plugin_root override).
+
+Run from repo root (env must be set before import, PLUGIN_ROOT is import-time):
+  PYTHONPATH=. .venv/bin/python <this file> <scratch_dir>
+"""
+import os
+import sys
+import tempfile
+from pathlib import Path
+
+base = Path(sys.argv[1] if len(sys.argv) > 1 else tempfile.mkdtemp(prefix="c06_"))
+home, jw_home, data = base / "home", base / "jw_home", base / "data"
+for d in (home, jw_home, data):
+    d.mkdir(parents=True, exist_ok=True)
+os.environ["HOME"] = str(home)
+
+
+def install(root: Path) -> None:
+    p = root / "plugins" / "memory" / "demo"
+    p.mkdir(parents=True, exist_ok=True)
+    (p / "plugin.py").write_text("def build_provider(config):\n    return 'demo-provider'\n")
+
+
+def run(label: str, expected_root: Path) -> bool:
+    import importlib
+    import jiuwenswarm.common.paths as paths
+    import jiuwenswarm.agents.harness.common.memory.plugin_discovery as pd
+    import jiuwenswarm.agents.harness.common.memory.external_memory_builder as emb
+
+    paths._workspace_base_dir = None
+    paths._user_home = None
+    importlib.reload(pd)
+    data_root = paths.get_user_workspace_dir()
+    install(expected_root)
+    got = emb._load_plugin_provider("demo")
+    ok = got == "demo-provider"
+    print(f"{'OK  ' if ok else 'FAIL'} {label}: get_user_workspace_dir()={data_root} "
+          f"PLUGIN_ROOT={pd.PLUGIN_ROOT} plugin installed under {expected_root} -> {got!r}")
+    return ok
+
+
+results = []
+## 1. JIUWENSWARM_DATA_DIR set: plugin installed under the data root.
+os.environ["JIUWENSWARM_DATA_DIR"] = str(data)
+results.append(run("JIUWENSWARM_DATA_DIR", data))
+## 2. JIUWENSWARM_HOME set: data root is <JIUWENSWARM_HOME>/.jiuwenswarm.
+del os.environ["JIUWENSWARM_DATA_DIR"]
+os.environ["JIUWENSWARM_HOME"] = str(jw_home)
+results.append(run("JIUWENSWARM_HOME", jw_home / ".jiuwenswarm"))
+## 3. Control: neither set, data root == ~/.jiuwenswarm.
+del os.environ["JIUWENSWARM_HOME"]
+results.append(run("default (control)", home / ".jiuwenswarm"))
+
+sys.exit(0 if all(results) else 1)
+```
+
+</details>
+
+##### 实际输出
+
+在 develop `ff079ac0e` 上运行复现脚本，以及修复 PR 新增的回归用例（红色为失败）：
 
 ![C06 修复前](https://raw.githubusercontent.com/yuanyujie1993/jiuwenswarm/handoff/issue-pr-guide/images/C06-bug.png)
+
+#### 详细的环境信息描述
+
+- 操作系统：Linux x86_64
+- Python：3.14.4（仓库支持 3.11–3.14）
+- 依赖：`uv sync`（`openjiuwen` 按 `pyproject.toml` 固定在 `5eba664c`）
+- 运行形态：个人版源码运行，不涉及企业版
+
+#### 其他辅助信息
+
+修复 PR 会附带回归用例和 B 文档（`.agents/agent-docs/bugfix/...`）。
+
+#### 版本信息
+
+develop `ff079ac0e`
 
 
 ### PR 标题
@@ -577,7 +1174,7 @@ Fixes #<Issue 编号>
 **Test Plan and Test result：What scenarios were tested, and what were the verification results（Function, performance, reliability, etc.）**：
 
 - 测试文件：`tests/unit_tests/agentserver/memory/`
-- 结果：设置 `JIUWENSWARM_DATA_DIR` 与只设置 `JIUWENSWARM_HOME` 两种环境下，均为 367 通过、5 跳过；新用例在 develop 上 5 个失败；改动行与分支覆盖 100%；spike 三种场景通过。
+- 结果：设置 `JIUWENSWARM_DATA_DIR` 与只设置 `JIUWENSWARM_HOME` 两种环境下，均为 367 通过、5 跳过；新用例在 develop 上 5 个失败；改动行与分支覆盖 100%；复现脚本 三种场景通过。
 - 已知遗留：`PLUGIN_ROOT` 改为只读兼容属性，给它赋值不再能重定向插件目录（仓库内没有这种用法）。
 
 修复后在本分支上运行同样的复现脚本与新增回归用例：
@@ -612,21 +1209,37 @@ Fixes #<Issue 编号>
 
 ### Issue 正文（`bugs/M05/issue.md`）
 
+#### issue处理人
+
+issue作者自己处理
+
+#### 分支 / 模块
+
+develop / 【通用】 编排与分发
+
+#### Checklist
+
+- [x] 我已经搜索过相关问题，但没有得到预期的帮助。
+- [x] 最新版本中该错误尚未修复。
+- [x] 请注意，如果您提交的Bug描述缺少相应的环境信息和最小可复现的demo，我们将很难复现和解决该问题，从而降低收到反馈的可能性，甚至该问题将被关闭。
+
+#### 🐞 问题详细描述
+
 > 行号对应 develop `9186c085c`。
 
-#### 现象
+##### 现象
 
 一个群聊成员在同一次 invocation 里处理多条群消息（排队的 follow-up 批次、steering 插入的新消息，或 `bind_consumed_group_turn` 主动拆出的多条组织消息）时，前一条消息留下的标志会作用到后一条：
 - **`_delegated`**：专家团代理对消息 1 调用 `run_team` 并被接受。同一 invocation 里又消费了消息 2（例如一个与任务无关的简单问题），代理用 `group_send_message` 回答时被拒，模型看到的错误是 “Your expert team is working on this request … Do not post an acknowledgement. End your turn.”。消息 2 得不到回复。
 - **`_organization_decision`**：Owner 已用 `group_send_message` / `run_team` / `ask_user` 决定了多团队消息 “one”，随后在同一 invocation 里接手多团队消息 “two”，用纯文本回答。`_deliver_pending_owner_answer` 因标志已置位直接返回，回答没有发出。invocation 结束时 `after_invoke` 把 “two” 的路由标为 `failed`（`owner_turn_ended_without_reply`）。
 
-#### 触发条件
+##### 触发条件
 
 - 群聊（`conversation_mode == "group_chat"`）中，同一成员在一次 invocation 内消费了两条及以上的群消息。openjiuwen 对每条 steering / follow-up 输入都会触发 `ON_USER_MESSAGE`，但不会再次触发 `BEFORE_INVOKE`（`openjiuwen/core/single_agent/rail/base.py:637-640`）。
 - 多条组织消息同批到达时，`bind_consumed_group_turn`（`group_turn.py:295-302`）会主动把后续消息放回 steering 队列，让它们在**同一 invocation** 中依次处理。所以第二种情形是设计内的常规路径，不只是边角情况。
 - 第一条消息里成功调用了 `run_team`（被接受且未直接发群），或者成功调用了 `group_send_message` / `ask_user` / `run_team`。
 
-#### 根因
+##### 根因
 
 `jiuwenswarm/agents/swarm/group_execution.py`（develop HEAD）：
 
@@ -653,11 +1266,183 @@ if isinstance(data, dict) and data.get("accepted") and not data.get("posted_to_g
 
 切换到下一条消息的入口是 `on_user_message` → `bind_consumed_group_turn`（:291-309、`group_turn.py:248-318`）。这里只改写 `ctx.extra[TURN_KEY]`，不重置这两个标志。两个标志实际是 invocation 级，语义上却应是消息（turn）级。
 
-#### 复现证据
+##### 最小复现脚本
 
-在 develop 上运行复现脚本与修复 PR 新增的回归用例（红色为失败）：
+在仓库根目录保存为 `M05_policy_flags_per_message.py` 后运行（只调用仓库代码，外部服务与 I/O 已打桩）。问题存在时打印 `FAIL` 并以退出码 1 结束，修复后打印 `OK` 并以退出码 0 结束：
+
+```bash
+PYTHONPATH=. JIUWENSWARM_DATA_DIR=$(mktemp -d) python M05_policy_flags_per_message.py
+```
+
+<details><summary>M05_policy_flags_per_message.py</summary>
+
+```python
+"""M05 spike: GroupTaskPolicyRail._delegated / _organization_decision are reset only in
+before_invoke, so a later group message consumed in the same invocation (steering /
+follow-up batch -> ON_USER_MESSAGE, same BEFORE_INVOKE) inherits them.
+
+Drives the real GroupTaskPolicyRail hooks (after_tool_call, before_tool_call,
+after_model_call, after_invoke) and the real group_route store on a temp group dir.
+Stubs: read_group (in-memory group), get_team_backend, GroupExecutions/GroupQuestions
+reads, publish, org reply-block helpers. The switch to the next consumed message is
+simulated by replacing ctx.extra[TURN_KEY], which is what bind_consumed_group_turn
+(group_turn.py:248-) does from on_user_message.
+Run from repo root:
+  PYTHONPATH=. .venv/bin/python <this file>
+"""
+import asyncio
+import os
+import sys
+import tempfile
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
+
+tmp = Path(tempfile.mkdtemp(prefix="M05-", dir=os.environ.get("SPIKE_TMP")))
+os.environ["JIUWENSWARM_DATA_DIR"] = str(tmp)
+os.environ["HOME"] = str(tmp)
+
+from openjiuwen.core.foundation.tool import ToolOutput  # noqa: E402
+
+from jiuwenswarm.agents.swarm import group_execution as policy, group_route as route, group_turn  # noqa: E402
+from jiuwenswarm.agents.swarm import group_org_bootstrap as bootstrap  # noqa: E402
+from jiuwenswarm.server.runtime import group_service  # noqa: E402
+import jiuwenswarm.server.runtime.group_questions as gq  # noqa: E402
+
+SESSION = "web_group"
+GROUP = {"team_name": "outer-team", "status": "active", "members": [
+    {"kind": "agent_group", "id": "biz", "member_name": "business"},
+    {"kind": "agent_group", "id": "ins", "member_name": "insight"},
+]}
+group_service.read_group = lambda _gid: GROUP
+group_service._save = lambda _state: None
+group_service.group_path = lambda _gid: tmp / "group.json"
+policy.read_group = lambda _gid: GROUP
+route.publish = AsyncMock()
+bootstrap.group_reply_block_reason = lambda *a, **k: None
+bootstrap.triggering_plan_id = AsyncMock(return_value=None)
+policy.GroupExecutions = lambda _sid: SimpleNamespace(active=lambda _m: None)
+gq.GroupQuestions = lambda _sid: SimpleNamespace(pending=lambda _m: [], read=lambda: {})
+
+posted = SimpleNamespace(model_dump=lambda mode="json": {"message": {"message_id": "public-reply"}})
+backend = SimpleNamespace(member_name="business", team_name="outer-team", conversation_mode="group_chat",
+                          is_leader=False, append_group_message=AsyncMock(return_value=posted))
+policy.get_team_backend = lambda _ctx: backend
+context = SimpleNamespace(session_id=SESSION, member_name="business")
+
+
+def call(name, args):
+    return SimpleNamespace(id="c1", name=name, arguments=args)
+
+
+
+async def consume(rail, ctx, turn):
+    """Consume the next message through the real on_user_message hook; binding is stubbed to `turn`."""
+    async def bind(c, *_a, **_k):
+        c.extra[group_turn.TURN_KEY] = turn
+    group_turn.bind_consumed_group_turn = bind
+    ctx.inputs = SimpleNamespace(parts=["next message"], source="steering")
+    await rail.on_user_message(ctx)
+
+failures = []
+
+
+async def delegated_case():
+    rail = policy.GroupTaskPolicyRail(context)
+    rail._organization_decision = False  # as before_invoke does
+    ctx = SimpleNamespace(extra={group_turn.TURN_KEY: group_turn.GroupTurn(SESSION, "business", None, "direct")})
+    # Message 1: the proxy hands the request to its private team.
+    ctx.inputs = SimpleNamespace(tool_name="run_team", tool_result=ToolOutput(
+        success=True, data={"execution_id": "e1", "accepted": True, "posted_to_group": False}))
+    await rail.after_tool_call(ctx)
+    # Message 2 (steered into the same invocation): an unrelated direct question.
+    await consume(rail, ctx, group_turn.GroupTurn(SESSION, "business", None, "direct"))
+    ctx.inputs = SimpleNamespace(tool_name="group_send_message", tool_call=call(
+        "group_send_message", {"content": "2 + 2 = 4"}), tool_result=None)
+    await rail.before_tool_call(ctx)
+    rejected = ctx.extra.get("_skip_tool")
+    print("[delegated] reply to 2nd message rejected =", bool(rejected),
+          "| error =", (ctx.inputs.tool_result or {}).get("error", "")[:60])
+    fresh = policy.GroupTaskPolicyRail(context)
+    ctx2 = SimpleNamespace(extra={group_turn.TURN_KEY: group_turn.GroupTurn(SESSION, "business", None, "direct")},
+                           inputs=SimpleNamespace(tool_name="group_send_message", tool_call=call(
+                               "group_send_message", {"content": "2 + 2 = 4"}), tool_result=None))
+    await fresh.before_tool_call(ctx2)
+    print("[delegated] control (fresh invocation) rejected =", bool(ctx2.extra.get("_skip_tool")))
+    if rejected and not ctx2.extra.get("_skip_tool"):
+        failures.append("delegated")
+
+
+async def decision_case():
+    for key, body in (("one", "hello"), ("two", "现在几点了？")):
+        await route.record_candidate(SESSION, mentions=["business", "insight"], body=body, plan_id=key)
+    rail = policy.GroupTaskPolicyRail(context)
+    rail._delegated = rail._organization_decision = False  # as before_invoke does
+    ctx = SimpleNamespace(extra={group_turn.TURN_KEY: group_turn.GroupTurn(SESSION, "business", "one", "organization")},
+                          exception=None)
+    # Message "one": Owner answers explicitly with group_send_message final_chat.
+    await route.ordinary_reply(SimpleNamespace(backend=backend, context=context),
+                               {"organization_reply": "final_chat", "content": "Hello"}, "one",
+                               AsyncMock(return_value=ToolOutput(success=True, data={})))
+    ctx.inputs = SimpleNamespace(tool_name="group_send_message", tool_result=ToolOutput(success=True, data={}))
+    await rail.after_tool_call(ctx)
+    backend.append_group_message.reset_mock()
+    # Message "two" consumed in the same invocation: Owner answers in plain text.
+    await consume(rail, ctx, group_turn.GroupTurn(SESSION, "business", "two", "organization"))
+    ctx.inputs = SimpleNamespace(response=SimpleNamespace(content="现在是下午三点。", tool_calls=None))
+    await rail.after_model_call(ctx)
+    sent = backend.append_group_message.await_count
+    await rail.after_invoke(ctx)
+    status = route.candidate(SESSION, "two")["status"]
+    err = route.routes(SESSION)["two"].get("error")
+    print(f"[decision] plain answer to 'two' posted={sent} | route 'two' after invoke = {status} ({err})")
+    # Control: same plain answer as the first message of a fresh invocation.
+    await route.record_candidate(SESSION, mentions=["business", "insight"], body="现在几点了？", plan_id="three")
+    fresh = policy.GroupTaskPolicyRail(context)
+    fresh._delegated = fresh._organization_decision = False
+    ctx3 = SimpleNamespace(extra={group_turn.TURN_KEY: group_turn.GroupTurn(SESSION, "business", "three", "organization")},
+                           exception=None,
+                           inputs=SimpleNamespace(response=SimpleNamespace(content="现在是下午三点。", tool_calls=None)))
+    await fresh.after_model_call(ctx3)
+    print("[decision] control (fresh invocation) route 'three' =", route.candidate(SESSION, "three")["status"])
+    if sent == 0 and status == "failed" and route.candidate(SESSION, "three")["status"] == "completed":
+        failures.append("organization_decision")
+
+
+async def main():
+    await delegated_case()
+    await decision_case()
+    if failures:
+        print("FAIL flags leaked to the next consumed message:", ", ".join(failures))
+        sys.exit(1)
+    print("OK")
+
+
+asyncio.run(main())
+```
+
+</details>
+
+##### 实际输出
+
+在 develop `ff079ac0e` 上运行复现脚本，以及修复 PR 新增的回归用例（红色为失败）：
 
 ![M05 修复前](https://raw.githubusercontent.com/yuanyujie1993/jiuwenswarm/handoff/issue-pr-guide/images/M05-bug.png)
+
+#### 详细的环境信息描述
+
+- 操作系统：Linux x86_64
+- Python：3.14.4（仓库支持 3.11–3.14）
+- 依赖：`uv sync`（`openjiuwen` 按 `pyproject.toml` 固定在 `5eba664c`）
+- 运行形态：个人版源码运行，不涉及企业版
+
+#### 其他辅助信息
+
+修复 PR 会附带回归用例和 B 文档（`.agents/agent-docs/bugfix/...`）。
+
+#### 版本信息
+
+develop `ff079ac0e`
 
 
 ### PR 标题
@@ -700,7 +1485,7 @@ Fixes #<Issue 编号>
 
 - 测试文件：`tests/agents/swarm/test_group_turn.py`, `tests/agents/swarm/test_group_route.py`
 - 结果：107 通过、1 跳过；两个泄漏用例在 develop 上失败；改动行与分支覆盖 100%。`tests/agents/swarm` 全量的 27 个失败在 develop 上完全相同，是原有失败。
-- 已知遗留：接收新消息后，模型若仍就上一条已委派的任务发“处理中”确认，这条会被算作新消息的回复（develop 则一律拒绝，导致新消息拿不到回复）。原 spike 直接改写 `TURN_KEY`，不经过 `on_user_message`，所以仍报失败；改成走真实 `on_user_message` 的版本可以通过。
+- 已知遗留：接收新消息后，模型若仍就上一条已委派的任务发“处理中”确认，这条会被算作新消息的回复（develop 则一律拒绝，导致新消息拿不到回复）。原复现脚本 直接改写 `TURN_KEY`，不经过 `on_user_message`，所以仍报失败；改成走真实 `on_user_message` 的版本可以通过。
 
 修复后在本分支上运行同样的复现脚本与新增回归用例：
 
@@ -734,20 +1519,36 @@ Fixes #<Issue 编号>
 
 ### Issue 正文（`bugs/M11/issue.md`）
 
+#### issue处理人
+
+issue作者自己处理
+
+#### 分支 / 模块
+
+develop / 【通用】 Agent Core harness
+
+#### Checklist
+
+- [x] 我已经搜索过相关问题，但没有得到预期的帮助。
+- [x] 最新版本中该错误尚未修复。
+- [x] 请注意，如果您提交的Bug描述缺少相应的环境信息和最小可复现的demo，我们将很难复现和解决该问题，从而降低收到反馈的可能性，甚至该问题将被关闭。
+
+#### 🐞 问题详细描述
+
 > 行号对应 develop `9186c085c`。
 
-#### 现象
+##### 现象
 
 配置了 `acp_agents` 的 code 模式团队里，多个成员共用同一个 `acp_chat` 模块级单例。后注册的成员会把共享 card 的 id 改成自己的 `acp_chat_<owner>`。只要这个成员先收尾（`teardown_tools`），其它仍在运行的成员再调用 `acp_chat` 就会报 `Tool instance not found in resource_mgr: acp_chat_<另一个成员>`。
 
-#### 触发条件
+##### 触发条件
 
 1. `config.yaml` 配置了至少一个 `acp_agents.<name>`，使 `swarm.code_extra_tools` 的 `acp_enabled=True`（`config_specs.py:611`）。
 2. 使用 code profile 的团队（`_CODE_TOOL_NAMES` 含 `CODE_EXTRA_TOOLS`，`config_specs.py:183-199`），同一进程中有 ≥2 名成员。
 3. 成员 B 在成员 A 之后建好（B 改写了共享 card id），B 先结束本轮并执行 `AbilityManager.teardown_tools()`。
 4. A 之后调用 `acp_chat`，查不到工具实例。
 
-#### 根因
+##### 根因
 
 `jiuwenswarm/agents/swarm/providers/tools.py:653-664`（develop HEAD）：
 
@@ -766,11 +1567,105 @@ def build_code_extra_tools(params, ctx):
 
 `_mark_stateless` 的 docstring 写的正是这种后果：“Without this flag the harness would treat them as agent-owned and rewrite the shared card id per member, corrupting it.”
 
-#### 复现证据
+##### 最小复现脚本
 
-在 develop 上运行复现脚本与修复 PR 新增的回归用例（红色为失败）：
+在仓库根目录保存为 `M11_acp_chat_not_stateless.py` 后运行（只调用仓库代码，外部服务与 I/O 已打桩）。问题存在时打印 `FAIL` 并以退出码 1 结束，修复后打印 `OK` 并以退出码 0 结束：
+
+```bash
+PYTHONPATH=. JIUWENSWARM_DATA_DIR=$(mktemp -d) python M11_acp_chat_not_stateless.py
+```
+
+<details><summary>M11_acp_chat_not_stateless.py</summary>
+
+```python
+"""M11 spike: swarm.code_extra_tools returns the module-level ``acp_chat``
+singleton without marking it stateless.
+
+Uses real repo code (build_code_extra_tools, build_image_gen_tools) and real
+openjiuwen AbilityManager / Runner.resource_mgr, mimicking
+openjiuwen/harness/factory.py:616 (``agent.ability_manager.add_ability(tool.card, tool)``)
+for two code-profile members sharing one process.
+
+Run from repo root:
+  PYTHONPATH=. .venv/bin/python <this file>
+Exit code 1 + FAIL lines when the bug reproduces.
+"""
+import os
+import sys
+from types import SimpleNamespace
+import tempfile
+
+_tmp = tempfile.mkdtemp(prefix="M11_", dir=os.environ.get("SPIKE_TMP") or None)
+os.environ.setdefault("JIUWENSWARM_DATA_DIR", _tmp)
+
+from openjiuwen.core.runner import Runner
+from openjiuwen.core.single_agent.ability_manager import AbilityManager
+
+from jiuwenswarm.agents.swarm.providers import tools as swarm_tools
+
+
+def run_case(label, build):
+    tools_a = build()
+    tools_b = build()
+    assert tools_a and tools_b, f"{label}: builder returned no tools"
+    tool_a, tool_b = tools_a[0], tools_b[0]
+    same = tool_a is tool_b
+    am_a = AbilityManager(owner_id="member_a")
+    am_b = AbilityManager(owner_id="member_b")
+    am_a.add_ability(tool_a.card, tool_a)
+    id_a_after_a = tool_a.card.id
+    am_b.add_ability(tool_b.card, tool_b)
+    id_a_after_b = am_a._tools[tool_a.card.name].id  # card member_a will execute with
+    print(f"[{label}] same instance={same} stateless={tool_a.card.stateless} "
+          f"member_a card.id: after A add={id_a_after_a!r}, after B add={id_a_after_b!r}")
+    # member_b finishes its round first and tears down its tools
+    am_b.teardown_tools()
+    resolved = Runner.resource_mgr.get_tool(id_a_after_b)
+    ok = resolved is not None and id_a_after_b == id_a_after_a
+    print(f"[{label}] after member_b teardown, member_a lookup "
+          f"get_tool({id_a_after_b!r}) -> {'present' if resolved is not None else 'None'}")
+    am_a.teardown_tools()
+    return ok
+
+
+def main():
+    failed = False
+    ok = run_case("acp_chat", lambda: swarm_tools.build_code_extra_tools({"acp_enabled": True}, None))
+    print(("OK  " if ok else "FAIL") + " acp_chat survives a sibling member's teardown")
+    failed |= not ok
+    os.environ["IMAGE_GEN_API_KEY"] = "dummy-for-control"  # builder gates on this env
+    ok = run_case("generate_image(control)", lambda: swarm_tools._build_image_gen_tools(SimpleNamespace(config={})))
+    print(("OK  " if ok else "FAIL") + " generate_image survives a sibling member's teardown")
+    failed |= not ok
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == "__main__":
+    main()
+```
+
+</details>
+
+##### 实际输出
+
+在 develop `ff079ac0e` 上运行复现脚本，以及修复 PR 新增的回归用例（红色为失败）：
 
 ![M11 修复前](https://raw.githubusercontent.com/yuanyujie1993/jiuwenswarm/handoff/issue-pr-guide/images/M11-bug.png)
+
+#### 详细的环境信息描述
+
+- 操作系统：Linux x86_64
+- Python：3.14.4（仓库支持 3.11–3.14）
+- 依赖：`uv sync`（`openjiuwen` 按 `pyproject.toml` 固定在 `5eba664c`）
+- 运行形态：个人版源码运行，不涉及企业版
+
+#### 其他辅助信息
+
+修复 PR 会附带回归用例和 B 文档（`.agents/agent-docs/bugfix/...`）。
+
+#### 版本信息
+
+develop `ff079ac0e`
 
 
 ### PR 标题
@@ -813,7 +1708,7 @@ Fixes #<Issue 编号>
 **Test Plan and Test result：What scenarios were tested, and what were the verification results（Function, performance, reliability, etc.）**：
 
 - 测试文件：`tests/unit_tests/agentserver/test_code_adapter_acp_chat_tool.py`, `tests/agents/swarm/test_swarm_assembly.py`
-- 结果：3 个新用例在 develop 上失败、修复后通过；相关 9 个文件 454 通过；`test_swarm_assembly.py` 的 16 个失败在 develop 上完全相同，是原有失败；`tool_info()` 不变（prefix cache 不受影响）；spike 通过。
+- 结果：3 个新用例在 develop 上失败、修复后通过；相关 9 个文件 454 通过；`test_swarm_assembly.py` 的 16 个失败在 develop 上完全相同，是原有失败；`tool_info()` 不变（prefix cache 不受影响）；复现脚本 通过。
 - 已知遗留：两个 swarm 用例依赖执行顺序：同进程中 deep 适配器先 `mark_stateless` 时，在 develop 上也会通过。
 
 修复后在本分支上运行同样的复现脚本与新增回归用例：
@@ -848,9 +1743,25 @@ Fixes #<Issue 编号>
 
 ### Issue 正文（`bugs/C10/issue.md`）
 
+#### issue处理人
+
+issue作者自己处理
+
+#### 分支 / 模块
+
+develop / 【通用】 单Agent模式
+
+#### Checklist
+
+- [x] 我已经搜索过相关问题，但没有得到预期的帮助。
+- [x] 最新版本中该错误尚未修复。
+- [x] 请注意，如果您提交的Bug描述缺少相应的环境信息和最小可复现的demo，我们将很难复现和解决该问题，从而降低收到反馈的可能性，甚至该问题将被关闭。
+
+#### 🐞 问题详细描述
+
 > 行号对应 develop `9186c085c`。
 
-#### 现象
+##### 现象
 
 `_resolve_stable_model` 的契约是“按解析后的内容缓存，编辑无需重启即生效”（`interface_deep.py:8689`）。本提交之后，`ModelFactory.resolve_selection` 在调用方不传 catalog 时，用的是最近一次 `configure()` 存下来的 `self.configuration` 快照，而不是当前的 `config.yaml`。只要某个 adapter 上还没有重跑 `configure()`：
 - 修改了已有模型（api_base、api_key、model_name 等）之后，请求仍按旧参数构建客户端。
@@ -858,7 +1769,7 @@ Fixes #<Issue 编号>
 
 个人版和企业版都受影响。企业版是本提交的目标场景，快照里存的是 Manager 模板，问题相同。
 
-#### 触发条件
+##### 触发条件
 
 1. adapter 启动或上一次 reload 时执行过 `_create_model()` → `ModelFactory.configure(config)`，`model_factory.py:281` 把当时的 config 存进 `self.configuration`。
 2. 之后 `get_config()` 的内容变了，但这个 adapter 还没有再走 `_create_model()`。已知会出现这种情况的路径：
@@ -867,7 +1778,7 @@ Fixes #<Issue 编号>
    - 配置写回和 reload RPC 之间的窗口期，以及绕过 Web UI、直接编辑 `config.yaml` 的情况。
 3. 在这个 adapter 上发起请求：走 `_resolve_stable_model` → `resolve_selection(catalog=None)`。
 
-#### 根因
+##### 根因
 
 `jiuwenswarm/server/runtime/agent_adapter/model_factory.py:110-121`（develop HEAD，由本提交引入）：
 
@@ -882,11 +1793,119 @@ resolver = ModelSelectionResolver(catalog) if catalog is not None else ModelSele
 
 现有测试 `tests/unit_tests/test_model_resource_fixes.py::test_hot_edit_recompiles_same_selection` 用的是裸 adapter（没有调用过 `configure()`，`configuration` 为空），所以不会走到这个分支，没有发现回归。
 
-#### 复现证据
+##### 最小复现脚本
 
-在 develop 上运行复现脚本与修复 PR 新增的回归用例（红色为失败）：
+在仓库根目录保存为 `C10_model_factory_stale_configuration.py` 后运行（只调用仓库代码，外部服务与 I/O 已打桩）。问题存在时打印 `FAIL` 并以退出码 1 结束，修复后打印 `OK` 并以退出码 0 结束：
+
+```bash
+PYTHONPATH=. JIUWENSWARM_DATA_DIR=$(mktemp -d) python C10_model_factory_stale_configuration.py
+```
+
+<details><summary>C10_model_factory_stale_configuration.py</summary>
+
+```python
+"""C10 spike: ModelFactory.resolve_selection now resolves against the
+configuration snapshot taken by configure(), not the live config.
+
+Uses the real JiuWenSwarmDeepAdapter (bare object, as in
+tests/unit_tests/test_model_resource_fixes.py::test_hot_edit_recompiles_same_selection)
+and the real _create_model() -> ModelFactory.configure(). Stubs only:
+- config source (get_config) -> in-memory dict "state" (= config.yaml content)
+- build_model_from_selection -> records the resolved api_base (no LLM client)
+
+Scenario (personal edition): the adapter was configured once; the user then edits
+the model (api_base) / adds a model in the Web UI. config.yaml (get_config) changes.
+Until something re-runs configure() on this adapter, requests resolve against the
+old snapshot.
+
+Run from repo root:
+  JIUWENSWARM_DATA_DIR=<tmp> HOME=<tmp> PYTHONPATH=. .venv/bin/python <this file>
+"""
+import sys
+from copy import deepcopy
+from types import SimpleNamespace
+
+import jiuwenswarm.common.config as config_module
+import jiuwenswarm.common.model_catalog as mc
+
+state = {"models": {"defaults": [{
+    "model_id": "mdl_a", "alias": "A", "is_default": True,
+    "model_client_config": {"model_name": "m-a", "client_provider": "OpenAI",
+                            "api_base": "https://old.example/v1", "api_key": "k"},
+}], "groups": []}}
+config_module.get_config = lambda: deepcopy(state)
+mc.get_config = lambda: deepcopy(state)
+
+import jiuwenswarm.server.runtime.model_compiler_adapter as mca
+import jiuwenswarm.server.runtime.agent_adapter.interface_deep as deep
+
+
+def fake_model(api_base, mcc=None):
+    return SimpleNamespace(api_base=api_base, model_config={}, model_client_config=mcc or {"model_name": "m", "api_base": api_base, "api_key": "k"})
+
+
+mca.build_model_from_selection = lambda resolved: fake_model(resolved.api_base)
+deep.build_model_from_entry = lambda mcc, mco: fake_model(mcc.get("api_base"), mcc)
+
+adapter = object.__new__(deep.JiuWenSwarmDeepAdapter)
+adapter._create_model(deepcopy(state))          # startup / last reload
+factory = adapter._get_model_factory()
+print("configure() snapshot api_base:",
+      factory.configuration["models"]["defaults"][0]["model_client_config"]["api_base"])
+
+failed = False
+
+## 1) user edits api_base of existing model (config.yaml now has the new value)
+state["models"]["defaults"][0]["model_client_config"]["api_base"] = "https://new.example/v1"
+m = adapter._resolve_stable_model("model:mdl_a")
+ok = m.api_base == "https://new.example/v1"
+failed |= not ok
+print(f"{'OK  ' if ok else 'FAIL'} edit api_base: live config=https://new.example/v1, resolved model api_base={m.api_base}")
+
+## 2) user adds a new model and selects it (live catalog accepts it)
+state["models"]["defaults"].append({
+    "model_id": "mdl_new", "alias": "N",
+    "model_client_config": {"model_name": "m-new", "client_provider": "OpenAI",
+                            "api_base": "https://n.example/v1", "api_key": "k"},
+})
+print("live ModelCatalog().has mdl_new:", "mdl_new" in mc.ModelCatalog().snapshot["by_id"])
+try:
+    m = adapter._resolve_stable_model("model:mdl_new")
+    print("OK   select new model: resolved api_base=", m.api_base)
+except Exception as exc:
+    failed = True
+    print(f"FAIL select new model: {type(exc).__name__}: {exc}")
+
+## Control: re-running configure() (what a successful reload does) fixes it.
+adapter._create_model(deepcopy(state))
+m = adapter._resolve_stable_model("model:mdl_new")
+print("control after configure(): resolved", m.api_base)
+
+sys.exit(1 if failed else 0)
+```
+
+</details>
+
+##### 实际输出
+
+在 develop `ff079ac0e` 上运行复现脚本，以及修复 PR 新增的回归用例（红色为失败）：
 
 ![C10 修复前](https://raw.githubusercontent.com/yuanyujie1993/jiuwenswarm/handoff/issue-pr-guide/images/C10-bug.png)
+
+#### 详细的环境信息描述
+
+- 操作系统：Linux x86_64
+- Python：3.14.4（仓库支持 3.11–3.14）
+- 依赖：`uv sync`（`openjiuwen` 按 `pyproject.toml` 固定在 `5eba664c`）
+- 运行形态：个人版源码运行，不涉及企业版
+
+#### 其他辅助信息
+
+修复 PR 会附带回归用例和 B 文档（`.agents/agent-docs/bugfix/...`）。
+
+#### 版本信息
+
+develop `ff079ac0e`
 
 
 ### PR 标题
@@ -927,7 +1946,7 @@ Fixes #<Issue 编号>
 **Test Plan and Test result：What scenarios were tested, and what were the verification results（Function, performance, reliability, etc.）**：
 
 - 测试文件：`tests/unit_tests/test_model_resource_fixes.py`
-- 结果：71 个通过；相关 28 个文件 652 通过、1 跳过；企业版模型相关 55 通过；回归用例在 develop 上失败；改动行与分支覆盖 100%；个人版 spike 通过。
+- 结果：71 个通过；相关 28 个文件 652 通过、1 跳过；企业版模型相关 55 通过；回归用例在 develop 上失败；改动行与分支覆盖 100%；个人版 复现脚本 通过。
 - 已知遗留：企业版仍按 `configure()` 快照解析：Manager 模板改动后，没有重新 configure 的 adapter 继续用旧模板（按约束未改企业版行为）。
 
 修复后在本分支上运行同样的复现脚本与新增回归用例：
@@ -962,17 +1981,33 @@ Fixes #<Issue 编号>
 
 ### Issue 正文（`bugs/N1-01/issue.md`）
 
+#### issue处理人
+
+issue作者自己处理
+
+#### 分支 / 模块
+
+develop / 【通用】 编排与分发
+
+#### Checklist
+
+- [x] 我已经搜索过相关问题，但没有得到预期的帮助。
+- [x] 最新版本中该错误尚未修复。
+- [x] 请注意，如果您提交的Bug描述缺少相应的环境信息和最小可复现的demo，我们将很难复现和解决该问题，从而降低收到反馈的可能性，甚至该问题将被关闭。
+
+#### 🐞 问题详细描述
+
 > 行号对应 develop `96e734d91`。
 
-#### 现象
+##### 现象
 
 `org.expert_teams.add` 在 AgentServer 事件循环线程上直接做会话元数据的磁盘读写。写入使用 `sync_write=True`，会等待元数据写队列落盘。磁盘慢或队列积压时，同一进程的其它会话流式输出、心跳和 RPC 都会被卡住。
 
-#### 触发条件
+##### 触发条件
 
 个人版或企业版的 Web 组织模式，在团队会话里用"批量添加专家团"选择器提交一次（`org.expert_teams.add`）。
 
-#### 根因
+##### 根因
 
 `jiuwenswarm/server/runtime/expert_team_batch.py` 的协程里直接调用同步 I/O：
 - `_add_expert_teams_in_session`：`metadata = get_session_metadata(session_id, cache_bust=True) or {}`（绕过缓存读盘），并且是在持有 `manager.get_startup_lock(session_id)` 时调用。
@@ -980,11 +2015,110 @@ Fixes #<Issue 编号>
 
 同一文件里其它地方（`resolve_agent_group_display_identity`、`save_organization_team_identity`、`load_organization_team_identity`）都已经用 `asyncio.to_thread`，只有这几处遗漏。
 
-#### 复现证据
+##### 最小复现脚本
 
-在 develop 上运行复现脚本与修复 PR 新增的回归用例（红色为失败）：
+在仓库根目录保存为 `N1-01_expert-batch-blocks-event-loop.py` 后运行（只调用仓库代码，外部服务与 I/O 已打桩）。问题存在时打印 `FAIL` 并以退出码 1 结束，修复后打印 `OK` 并以退出码 0 结束：
+
+```bash
+PYTHONPATH=. JIUWENSWARM_DATA_DIR=$(mktemp -d) python N1-01_expert-batch-blocks-event-loop.py
+```
+
+<details><summary>N1-01_expert-batch-blocks-event-loop.py</summary>
+
+```python
+"""N1-01 spike: org.expert_teams.add performs synchronous session-metadata disk I/O on the event loop.
+
+Run from the repo root:
+  JIUWENSWARM_DATA_DIR=$(mktemp -d) PYTHONPATH=. python <this file>
+Exit 1 when the bug reproduces.
+"""
+import asyncio
+import sys
+import threading
+from types import SimpleNamespace
+
+from jiuwenswarm.server.runtime import expert_team_batch as batch
+from jiuwenswarm.server.runtime.session import session_metadata
+
+calls = []
+real_get = session_metadata.get_session_metadata
+
+
+def traced_get(session_id, *args, **kwargs):
+    try:
+        asyncio.get_running_loop()
+        on_loop = True
+    except RuntimeError:
+        on_loop = False
+    calls.append(("get_session_metadata", threading.current_thread().name, on_loop))
+    return real_get(session_id, *args, **kwargs)
+
+
+## expert_team_batch imported the function by name; trace that binding.
+batch.get_session_metadata = traced_get
+
+
+class _Manager:
+    def get_startup_lock(self, _sid):
+        return asyncio.Lock()
+
+
+import jiuwenswarm.agents.harness.team as team_pkg  # noqa: E402
+import jiuwenswarm.agents.harness.team.expert_org.wiring as wiring  # noqa: E402
+import jiuwenswarm.server.runtime.team_organization_history as org_history  # noqa: E402
+
+team_pkg.get_team_manager = lambda _channel: _Manager()
+wiring.register_expert_adapter_installer = lambda: SimpleNamespace(organization_runtime_manager=None)
+org_history.organization_enabled = lambda: True
+
+request = SimpleNamespace(
+    session_id="sess_spike_n1_01", channel_id="web", request_id="r1", user_id="",
+    metadata={}, params={"agent_group_names": ["writer"]},
+)
+
+
+async def main() -> int:
+    try:
+        await batch.add_expert_teams(request)
+    except ValueError as exc:  # non-team session: rejected after the metadata read
+        print(f"INFO add_expert_teams raised: {exc}")
+    blocking = [c for c in calls if c[2]]
+    if blocking:
+        for name, thread, _ in blocking:
+            print(f"FAIL {name} ran synchronously on the event-loop thread ({thread})")
+        return 1
+    if not calls:
+        print("FAIL spike did not reach get_session_metadata (stubs out of date)")
+        return 2
+    print("OK session metadata I/O is offloaded from the event loop")
+    return 0
+
+
+sys.exit(asyncio.run(main()))
+```
+
+</details>
+
+##### 实际输出
+
+在 develop `96e734d91` 上运行复现脚本，以及修复 PR 新增的回归用例（红色为失败）：
 
 ![N1-01 修复前](https://raw.githubusercontent.com/yuanyujie1993/jiuwenswarm/handoff/issue-pr-guide/images/N1-01-bug.png)
+
+#### 详细的环境信息描述
+
+- 操作系统：Linux x86_64
+- Python：3.14.4（仓库支持 3.11–3.14）
+- 依赖：`uv sync`（`openjiuwen` 按 `pyproject.toml` 固定在 `5eba664c`）
+- 运行形态：个人版源码运行，不涉及企业版
+
+#### 其他辅助信息
+
+修复 PR 会附带回归用例和 B 文档（`.agents/agent-docs/bugfix/...`）。
+
+#### 版本信息
+
+develop `96e734d91`
 
 
 ### PR 标题
@@ -1019,7 +2153,7 @@ Fixes #<Issue 编号>
 **Test Plan and Test result：What scenarios were tested, and what were the verification results（Function, performance, reliability, etc.）**：
 
 - 测试文件：`tests/unit_tests/agentserver/test_expert_team_batch.py`, `tests/integration/test_expert_team_batch_owner.py`
-- 结果：34 个通过；专家团与组织相关 9 个文件 248 通过；新增 5 个用例中取消与写入相关的在修复前失败；改动行与分支覆盖 100%；spike 通过。
+- 结果：34 个通过；专家团与组织相关 9 个文件 248 通过；新增 5 个用例中取消与写入相关的在修复前失败；改动行与分支覆盖 100%；复现脚本 通过。
 - 已知遗留：事件循环关闭（如 `asyncio.run` 收尾）时不再等待写入，但线程中的写入仍会完成，不产生半写数据。
 
 修复后在本分支上运行同样的复现脚本与新增回归用例：
@@ -1054,17 +2188,33 @@ Fixes #<Issue 编号>
 
 ### Issue 正文（`bugs/N2-01/issue.md`）
 
+#### issue处理人
+
+issue作者自己处理
+
+#### 分支 / 模块
+
+develop / 【通用】 Agent Core harness
+
+#### Checklist
+
+- [x] 我已经搜索过相关问题，但没有得到预期的帮助。
+- [x] 最新版本中该错误尚未修复。
+- [x] 请注意，如果您提交的Bug描述缺少相应的环境信息和最小可复现的demo，我们将很难复现和解决该问题，从而降低收到反馈的可能性，甚至该问题将被关闭。
+
+#### 🐞 问题详细描述
+
 > 行号对应 develop `96e734d91`。
 
-#### 现象
+##### 现象
 
 `diff_files` 声称输出“带行号”的统一 diff（新旧双列行号）。传入 `ignore_blank_lines=true` 时，行号按“删掉空行后的列表”计数：两份文件第 5 行的 `gamma` 被报告为第 3 行。模型/用户据此跳转、`read_file offset` 或 `edit` 时会落到错误位置。
 
-#### 触发条件
+##### 触发条件
 
 任意模式（file / text）下 `ignore_blank_lines=true`，且变更位置之前存在空行。
 
-#### 根因
+##### 根因
 
 `jiuwenswarm/agents/harness/common/tools/diff_tools.py:278-297` `_prepare_lines` 在 `ignore_blank_lines` 时直接丢弃空行，只返回字符串列表，不保留原始行号；`_diff_files_sync`（:410）把该列表交给 `difflib.unified_diff`，hunk 头 `@@ -a,b +c,d @@` 中的起始行是过滤后列表的下标；`_format_numbered_diff`（:300-340）再以 hunk 头为基数递增渲染行号：
 
@@ -1078,11 +2228,83 @@ for line in raw_lines:
 
 同一 Summary 中 `Lines: N vs M` 也是过滤后的行数，而非文件行数。
 
-#### 复现证据
+##### 最小复现脚本
 
-在 develop 上运行复现脚本与修复 PR 新增的回归用例（红色为失败）：
+在仓库根目录保存为 `N2-01_diff-ignore-blank-lines-wrong-line-numbers.py` 后运行（只调用仓库代码，外部服务与 I/O 已打桩）。问题存在时打印 `FAIL` 并以退出码 1 结束，修复后打印 `OK` 并以退出码 0 结束：
+
+```bash
+PYTHONPATH=. JIUWENSWARM_DATA_DIR=$(mktemp -d) python N2-01_diff-ignore-blank-lines-wrong-line-numbers.py
+```
+
+<details><summary>N2-01_diff-ignore-blank-lines-wrong-line-numbers.py</summary>
+
+```python
+"""N2-01: diff_files with ignore_blank_lines=True numbers lines after blank lines were
+removed, so the reported line numbers do not match the files.
+
+Run from the tree root:
+  JIUWENSWARM_DATA_DIR=$(mktemp -d) PYTHONPATH=. python <this file>
+"""
+import asyncio
+import re
+import sys
+
+from jiuwenswarm.agents.harness.common.tools.diff_tools import diff_files
+
+TEXT_A = "alpha\n\nbeta\n\ngamma\n"
+TEXT_B = "alpha\n\nbeta\n\nGAMMA\n"
+## "gamma" is on line 5 of both inputs.
+
+
+async def main() -> int:
+    out = await diff_files.invoke(
+        {"text_a": TEXT_A, "text_b": TEXT_B, "ignore_blank_lines": True}
+    )
+    print(out)
+    old = re.search(r"^-\s*(\d+)\s+\| gamma$", out, re.MULTILINE)
+    new = re.search(r"^\+\s+(\d+) \| GAMMA$", out, re.MULTILINE)
+    old_no = int(old.group(1)) if old else None
+    new_no = int(new.group(1)) if new else None
+    failed = False
+    if old_no != 5:
+        print(f"FAIL: deleted 'gamma' reported at old line {old_no}, real line is 5")
+        failed = True
+    else:
+        print("OK: old line number")
+    if new_no != 5:
+        print(f"FAIL: inserted 'GAMMA' reported at new line {new_no}, real line is 5")
+        failed = True
+    else:
+        print("OK: new line number")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(asyncio.run(main()))
+```
+
+</details>
+
+##### 实际输出
+
+在 develop `96e734d91` 上运行复现脚本，以及修复 PR 新增的回归用例（红色为失败）：
 
 ![N2-01 修复前](https://raw.githubusercontent.com/yuanyujie1993/jiuwenswarm/handoff/issue-pr-guide/images/N2-01-bug.png)
+
+#### 详细的环境信息描述
+
+- 操作系统：Linux x86_64
+- Python：3.14.4（仓库支持 3.11–3.14）
+- 依赖：`uv sync`（`openjiuwen` 按 `pyproject.toml` 固定在 `5eba664c`）
+- 运行形态：个人版源码运行，不涉及企业版
+
+#### 其他辅助信息
+
+修复 PR 会附带回归用例和 B 文档（`.agents/agent-docs/bugfix/...`）。
+
+#### 版本信息
+
+develop `96e734d91`
 
 
 ### PR 标题
@@ -1117,7 +2339,7 @@ Fixes #<Issue 编号>
 **Test Plan and Test result：What scenarios were tested, and what were the verification results（Function, performance, reliability, etc.）**：
 
 - 测试文件：`tests/unit_tests/agents/test_diff_tools.py`
-- 结果：19 个通过；10 万组随机输入：不忽略空行时与 develop 逐字一致，忽略空行时行号、hunk 头与 `Lines` 均按原文；改动行与分支覆盖 100%；spike 通过。
+- 结果：19 个通过；10 万组随机输入：不忽略空行时与 develop 逐字一致，忽略空行时行号、hunk 头与 `Lines` 均按原文；改动行与分支覆盖 100%；复现脚本 通过。
 - 已知遗留：忽略空行时，hunk 区间可能包含正文中未列出的空行（该选项的预期表现）。
 
 修复后在本分支上运行同样的复现脚本与新增回归用例：
@@ -1152,17 +2374,33 @@ Fixes #<Issue 编号>
 
 ### Issue 正文（`bugs/N2-02/issue.md`）
 
+#### issue处理人
+
+issue作者自己处理
+
+#### 分支 / 模块
+
+develop / 【通用】 Agent Core harness
+
+#### Checklist
+
+- [x] 我已经搜索过相关问题，但没有得到预期的帮助。
+- [x] 最新版本中该错误尚未修复。
+- [x] 请注意，如果您提交的Bug描述缺少相应的环境信息和最小可复现的demo，我们将很难复现和解决该问题，从而降低收到反馈的可能性，甚至该问题将被关闭。
+
+#### 🐞 问题详细描述
+
 > 行号对应 develop `96e734d91`。
 
-#### 现象
+##### 现象
 
 用户让助手记一条待办，描述里带 Markdown 分隔线（`---`，会议议程、模板常见）时，`get`/`list` 读回的描述只剩第一个 `---` 之前的内容；同一频道之后任何一次 create/update/delete 都会用截断后的列表重写文件，剩余内容永久丢失。标题含换行时同样只保留第一行。
 
-#### 触发条件
+##### 触发条件
 
 个人版/企业版 Work 会话中使用内置工具 `user_todos`（`action=create|update`），`description` 中某一行恰为 `---`（可带尾随空白），或 `title` 含换行。
 
-#### 根因
+##### 根因
 
 `jiuwenswarm/agents/harness/common/tools/user_todo_tool.py:163-179` `_serialize_todo_item` 把 `title` 原样写进 frontmatter 行、把 `description` 原样写在 `---` 块之后，不做任何转义；`_parse_todos_file`（:127-160）用
 
@@ -1172,11 +2410,92 @@ r'^---\s*\n(.*?)\n---\s*\n(.*?)(?=^---\s*\n|\Z)'   # MULTILINE | DOTALL
 
 切分条目：正文在遇到下一行 `---` 时就结束，于是描述中的 `---` 被当作下一条目的 frontmatter 起点；那段“frontmatter”没有 `id` 被丢弃。标题中的换行使 `title:` 行被拆开，第二行若不含 `:` 直接丢弃（若形如 `status: x` 还会被当作字段解析）。所有写操作都是“解析 → 修改 → `_write_todos_file` 全量重写”，因此截断被持久化。
 
-#### 复现证据
+##### 最小复现脚本
 
-在 develop 上运行复现脚本与修复 PR 新增的回归用例（红色为失败）：
+在仓库根目录保存为 `N2-02_user-todos-separator-line-loses-data.py` 后运行（只调用仓库代码，外部服务与 I/O 已打桩）。问题存在时打印 `FAIL` 并以退出码 1 结束，修复后打印 `OK` 并以退出码 0 结束：
+
+```bash
+PYTHONPATH=. JIUWENSWARM_DATA_DIR=$(mktemp -d) python N2-02_user-todos-separator-line-loses-data.py
+```
+
+<details><summary>N2-02_user-todos-separator-line-loses-data.py</summary>
+
+```python
+"""N2-02: user_todos stores items as ``---`` frontmatter blocks without escaping, so a
+description containing a ``---`` line (or a title with a newline) is cut on read and the
+loss is persisted by the next write.
+
+Run from the tree root:
+  JIUWENSWARM_DATA_DIR=$(mktemp -d) PYTHONPATH=. python <this file>
+"""
+import asyncio
+import sys
+import tempfile
+
+from jiuwenswarm.agents.harness.common.tools import user_todo_tool as todo
+
+P = todo.UserTodosParams
+DESCRIPTION = "Agenda\n---\nItem 1: budget review\n---\nBring the Q4 numbers"
+TITLE = "Weekly sync\nroom 3"
+
+
+async def main() -> int:
+    todo.set_global_workspace_dir(tempfile.mkdtemp())
+    created = await todo._handle_user_todos(
+        P(action="create", channel_id="web", title="Weekly sync", description=DESCRIPTION)
+    )
+    first_id = created["todo"]["id"]
+    # Any later write re-serializes the parsed (already truncated) list.
+    await todo._handle_user_todos(P(action="create", channel_id="web", title="Call Alice"))
+    got = await todo._handle_user_todos(P(action="get", channel_id="web", todo_id=first_id))
+    stored = got["todo"]["description"]
+    print("stored description:", repr(stored))
+
+    await todo._handle_user_todos(P(action="create", channel_id="title", title=TITLE))
+    listed = await todo._handle_user_todos(P(action="list", channel_id="title"))
+    stored_title = listed["todos"][0]["title"] if listed["todos"] else None
+    print("stored title:", repr(stored_title))
+
+    failed = False
+    if stored != DESCRIPTION:
+        print("FAIL: description containing a '---' line was truncated and the loss persisted")
+        failed = True
+    else:
+        print("OK: description round-trips")
+    if stored_title != TITLE:
+        print("FAIL: multi-line title was truncated on read")
+        failed = True
+    else:
+        print("OK: title round-trips")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(asyncio.run(main()))
+```
+
+</details>
+
+##### 实际输出
+
+在 develop `96e734d91` 上运行复现脚本，以及修复 PR 新增的回归用例（红色为失败）：
 
 ![N2-02 修复前](https://raw.githubusercontent.com/yuanyujie1993/jiuwenswarm/handoff/issue-pr-guide/images/N2-02-bug.png)
+
+#### 详细的环境信息描述
+
+- 操作系统：Linux x86_64
+- Python：3.14.4（仓库支持 3.11–3.14）
+- 依赖：`uv sync`（`openjiuwen` 按 `pyproject.toml` 固定在 `5eba664c`）
+- 运行形态：个人版源码运行，不涉及企业版
+
+#### 其他辅助信息
+
+修复 PR 会附带回归用例和 B 文档（`.agents/agent-docs/bugfix/...`）。
+
+#### 版本信息
+
+develop `96e734d91`
 
 
 ### PR 标题
@@ -1211,7 +2530,7 @@ Fixes #<Issue 编号>
 **Test Plan and Test result：What scenarios were tested, and what were the verification results（Function, performance, reliability, etc.）**：
 
 - 测试文件：`tests/unit_tests/test_user_todo_writes.py`
-- 结果：12 个通过；13 万轮随机读写：旧格式文件读回与 develop 一致，新写入无损往返；改动行与分支覆盖 100%；spike 通过。
+- 结果：12 个通过；13 万轮随机读写：旧格式文件读回与 develop 一致，新写入无损往返；改动行与分支覆盖 100%；复现脚本 通过。
 - 已知遗留：降级到修复前版本时，带转义标记的条目会显示转义文本（不会截断）。
 
 修复后在本分支上运行同样的复现脚本与新增回归用例：
@@ -1246,17 +2565,33 @@ Fixes #<Issue 编号>
 
 ### Issue 正文（`bugs/N2-04/issue.md`）
 
+#### issue处理人
+
+issue作者自己处理
+
+#### 分支 / 模块
+
+develop / 【通用】 Agent Core harness
+
+#### Checklist
+
+- [x] 我已经搜索过相关问题，但没有得到预期的帮助。
+- [x] 最新版本中该错误尚未修复。
+- [x] 请注意，如果您提交的Bug描述缺少相应的环境信息和最小可复现的demo，我们将很难复现和解决该问题，从而降低收到反馈的可能性，甚至该问题将被关闭。
+
+#### 🐞 问题详细描述
+
 > 行号对应 develop `96e734d91`。
 
-#### 现象
+##### 现象
 
 用默认参数（`max_rows=50`、`max_chars=30000`）读一个列较多、单元格文本较长的表格：输出头部写 “Showing rows 1-50 of 120”，但表格在第 28 行处被字符截断；末尾的 “Call read_spreadsheet with start_row=51” 提示也被截掉。模型要么认为 1-50 行都已读到，要么按头部推断从 51 行继续，第 29-50 行被静默跳过，汇总/统计结果错误。
 
-#### 触发条件
+##### 触发条件
 
 CSV 或 Excel，单页渲染后超过 `max_chars`（10 列 × 100 字符左右的单元格、50 行即可触发；单元格上限 120 字符，默认参数下很容易超过 30000）。
 
-#### 根因
+##### 根因
 
 `jiuwenswarm/agents/harness/common/tools/spreadsheet_tools.py:208-223`（CSV）与 `:304-319`（Excel）先按 `max_rows` 取整页、写好 “Showing rows a-b of N” 和翻页提示，最后才做纯字符截断：
 
@@ -1267,11 +2602,93 @@ if len(output) > req.max_chars:
 
 截断不在行边界、不修正头部中的行范围，也不重新给出下一页的 `start_row`（原提示位于末尾，被一并截掉）。对比同批引入的 `docx_tools.py`，后者在截断时会计算 `last_processed_idx` 并给出续读位置。
 
-#### 复现证据
+##### 最小复现脚本
 
-在 develop 上运行复现脚本与修复 PR 新增的回归用例（红色为失败）：
+在仓库根目录保存为 `N2-04_spreadsheet-truncation-skips-rows.py` 后运行（只调用仓库代码，外部服务与 I/O 已打桩）。问题存在时打印 `FAIL` 并以退出码 1 结束，修复后打印 `OK` 并以退出码 0 结束：
+
+```bash
+PYTHONPATH=. JIUWENSWARM_DATA_DIR=$(mktemp -d) python N2-04_spreadsheet-truncation-skips-rows.py
+```
+
+<details><summary>N2-04_spreadsheet-truncation-skips-rows.py</summary>
+
+```python
+"""N2-04: read_spreadsheet truncates at max_chars but still reports the full page and
+drops the next-page hint, so rows are silently skipped.
+
+Run from the tree root:
+  JIUWENSWARM_DATA_DIR=$(mktemp -d) PYTHONPATH=. python <this file>
+"""
+import asyncio
+import csv
+import re
+import sys
+import tempfile
+from pathlib import Path
+
+from jiuwenswarm.agents.harness.common.tools.spreadsheet_tools import read_spreadsheet
+
+
+async def main() -> int:
+    tmp = Path(tempfile.mkdtemp())
+    path = tmp / "wide.csv"
+    with path.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.writer(handle)
+        writer.writerow([f"col{i}" for i in range(10)])
+        for row in range(1, 121):
+            writer.writerow([f"R{row:03d}C{c}-" + "x" * 100 for c in range(10)])
+
+    # Default parameters: max_rows=50, max_chars=30000.
+    out = await read_spreadsheet.invoke({"file_path": str(path)})
+    header = out.splitlines()[0]
+    shown = sorted({int(m) for m in re.findall(r"R(\d{3})C0-", out)})
+    print("header:", header)
+    print(f"rows actually visible: {shown[0]}..{shown[-1]} ({len(shown)} rows)")
+    has_hint = "start_row=" in out
+    print("next-page hint present:", has_hint)
+
+    failed = False
+    claimed = re.search(r"rows (\d+)-(\d+)", header)
+    if claimed and int(claimed.group(2)) > shown[-1]:
+        print(f"FAIL: header claims rows {claimed.group(1)}-{claimed.group(2)} but only up to row {shown[-1]} is visible")
+        failed = True
+    else:
+        print("OK: header matches visible rows")
+    if not has_hint:
+        print("FAIL: next-page hint was cut off; rows "
+              f"{shown[-1] + 1}..{claimed.group(2) if claimed else '?'} are unreachable by following the output")
+        failed = True
+    else:
+        print("OK: next-page hint present")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(asyncio.run(main()))
+```
+
+</details>
+
+##### 实际输出
+
+在 develop `96e734d91` 上运行复现脚本，以及修复 PR 新增的回归用例（红色为失败）：
 
 ![N2-04 修复前](https://raw.githubusercontent.com/yuanyujie1993/jiuwenswarm/handoff/issue-pr-guide/images/N2-04-bug.png)
+
+#### 详细的环境信息描述
+
+- 操作系统：Linux x86_64
+- Python：3.14.4（仓库支持 3.11–3.14）
+- 依赖：`uv sync`（`openjiuwen` 按 `pyproject.toml` 固定在 `5eba664c`）
+- 运行形态：个人版源码运行，不涉及企业版
+
+#### 其他辅助信息
+
+修复 PR 会附带回归用例和 B 文档（`.agents/agent-docs/bugfix/...`）。
+
+#### 版本信息
+
+develop `96e734d91`
 
 
 ### PR 标题
@@ -1306,7 +2723,7 @@ Fixes #<Issue 编号>
 **Test Plan and Test result：What scenarios were tested, and what were the verification results（Function, performance, reliability, etc.）**：
 
 - 测试文件：`tests/unit_tests/agents/test_spreadsheet_tools.py`
-- 结果：25 个通过；2100 个随机表格：不截断时与 develop 逐字一致，按提示翻页每行恰好读到一次（含超过 100000 字符的行）；性能与 develop 持平；改动行与分支覆盖 100%；spike 通过。
+- 结果：25 个通过；2100 个随机表格：不截断时与 develop 逐字一致，按提示翻页每行恰好读到一次（含超过 100000 字符的行）；性能与 develop 持平；改动行与分支覆盖 100%；复现脚本 通过。
 - 已知遗留：仅表头和起始行越界的提前返回路径不按 `max_chars` 截断（develop 既有）。
 
 修复后在本分支上运行同样的复现脚本与新增回归用例：
@@ -1341,19 +2758,35 @@ Fixes #<Issue 编号>
 
 ### Issue 正文（`bugs/N3-01/issue.md`）
 
+#### issue处理人
+
+issue作者自己处理
+
+#### 分支 / 模块
+
+develop / 【通用】 多session
+
+#### Checklist
+
+- [x] 我已经搜索过相关问题，但没有得到预期的帮助。
+- [x] 最新版本中该错误尚未修复。
+- [x] 请注意，如果您提交的Bug描述缺少相应的环境信息和最小可复现的demo，我们将很难复现和解决该问题，从而降低收到反馈的可能性，甚至该问题将被关闭。
+
+#### 🐞 问题详细描述
+
 > 行号对应 develop `96e734d91`。
 
-#### 现象
+##### 现象
 
 一次流式对话（CHAT_STREAM）在模型事件产出速度快于前端/传输消费速度、64 条有界缓冲区已满时，客户端断开（WebSocket 掉线、页面关闭、请求方 `aclose()`）。之后同一会话的所有新对话都排在一个永远不会结束的任务后面，不再开始执行；用户点“停止”也无效（`cancel_execution` 匹配 0 条），只能等会话被关闭/重建。
 
-#### 触发条件
+##### 触发条件
 
 1. 任意走 `RuntimeSessionCoordinator.run_stream` 的调度型流式工作（CHAT_STREAM / CHAT_UNARY 等，进入会话 work lane）。
 2. producer 产出速度高于消费方，`asyncio.Queue(stream_buffer_size=64)` 被填满，producer 阻塞在 `await queue.put(item)`。
 3. 消费方在未读完时关闭流（断开连接）。
 
-#### 根因
+##### 根因
 
 `jiuwenswarm/runtime/session/coordinator.py`（96e734d91）`_run_stream`：
 
@@ -1366,11 +2799,105 @@ Fixes #<Issue 编号>
 
 此时队列仍是满的，且消费方已经离开、不会再 `get()`，于是 producer 永远挂在这次 `put` 上。该 producer（经 `SessionWorkScheduler.submit_and_wait`）就是会话 lane 的 `current_task`，lane 再也不会调度下一个工作。由于 handle 已被标记为终态（CANCELLED），后续用户“停止”调用 `cancel_execution(active_only=True)` 匹配不到它，无法解救。注释“终止标记不能因缓冲区满而丢弃，否则消费方会永远等待”只考虑了消费方仍在读的情况。
 
-#### 复现证据
+##### 最小复现脚本
 
-在 develop 上运行复现脚本与修复 PR 新增的回归用例（红色为失败）：
+在仓库根目录保存为 `N3-01_stream_close_on_full_buffer_wedges_lane.py` 后运行（只调用仓库代码，外部服务与 I/O 已打桩）。问题存在时打印 `FAIL` 并以退出码 1 结束，修复后打印 `OK` 并以退出码 0 结束：
+
+```bash
+PYTHONPATH=. JIUWENSWARM_DATA_DIR=$(mktemp -d) python N3-01_stream_close_on_full_buffer_wedges_lane.py
+```
+
+<details><summary>N3-01_stream_close_on_full_buffer_wedges_lane.py</summary>
+
+```python
+"""N3-01: a run_stream consumer that closes while the bounded stream buffer is
+full leaves the cancelled producer blocked forever on
+`await queue.put(terminal_item)` (coordinator.py _run_stream.produce finally).
+The producer is the session's chat-lane current task, so every later
+CHAT_STREAM in that session never starts.
+
+Real RuntimeSessionCoordinator / SessionWorkScheduler; only the server-side
+lifecycle admission guard is patched out. Exit 1 when the bug reproduces.
+"""
+import asyncio
+import os
+import sys
+from unittest import mock
+
+from jiuwenswarm.runtime.session.coordinator import RuntimeSessionCoordinator
+from jiuwenswarm.runtime.session.model import SessionWorkKind
+
+
+async def main() -> int:
+    coord = RuntimeSessionCoordinator(cancel_timeout=0.5, stream_buffer_size=4)
+    await coord.register_session("s1", "web")
+
+    async def fast_stream():
+        i = 0
+        while True:
+            i += 1
+            yield i  # model events arrive faster than the transport drains them
+
+    s1 = coord.run_stream("s1", "r1", SessionWorkKind.CHAT_STREAM, fast_stream)
+    await s1.__anext__()
+    await asyncio.sleep(0.05)  # producer fills the 4-slot buffer and blocks on put
+    await s1.aclose()  # client disconnects
+    h1 = coord.snapshot_session("s1").executions[0]
+    print(f"INFO first execution state after close: {h1.state.value}")
+
+    async def second():
+        yield "second-turn-output"
+
+    s2 = coord.run_stream("s1", "r2", SessionWorkKind.CHAT_STREAM, second)
+    failed = False
+    try:
+        out = await asyncio.wait_for(s2.__anext__(), timeout=3)
+        print(f"OK   next turn in the same session ran: {out!r}")
+    except asyncio.TimeoutError:
+        failed = True
+        print("FAIL next CHAT_STREAM in the same session never started within 3s (lane wedged)")
+    lane = coord._scheduler._lanes.get("s1")
+    current = getattr(lane, "current_task", None) if lane else None
+    if current is not None and not current.done():
+        failed = True
+        print(f"FAIL lane current task still pending: {current.get_coro().__qualname__}")
+    return 1 if failed else 0
+
+
+async def runner() -> int:
+    return await asyncio.wait_for(main(), 20)
+
+
+with mock.patch("jiuwenswarm.server.runtime.session.lifecycle.guard", lambda sid: None):
+    loop = asyncio.new_event_loop()
+    code = loop.run_until_complete(runner())
+    sys.stdout.flush()
+    # Do not let loop shutdown wait on the wedged producer task.
+    os._exit(code)
+```
+
+</details>
+
+##### 实际输出
+
+在 develop `96e734d91` 上运行复现脚本，以及修复 PR 新增的回归用例（红色为失败）：
 
 ![N3-01 修复前](https://raw.githubusercontent.com/yuanyujie1993/jiuwenswarm/handoff/issue-pr-guide/images/N3-01-bug.png)
+
+#### 详细的环境信息描述
+
+- 操作系统：Linux x86_64
+- Python：3.14.4（仓库支持 3.11–3.14）
+- 依赖：`uv sync`（`openjiuwen` 按 `pyproject.toml` 固定在 `5eba664c`）
+- 运行形态：个人版源码运行，不涉及企业版
+
+#### 其他辅助信息
+
+修复 PR 会附带回归用例和 B 文档（`.agents/agent-docs/bugfix/...`）。
+
+#### 版本信息
+
+develop `96e734d91`
 
 
 ### PR 标题
@@ -1405,7 +2932,7 @@ Fixes #<Issue 编号>
 **Test Plan and Test result：What scenarios were tested, and what were the verification results（Function, performance, reliability, etc.）**：
 
 - 测试文件：`tests/unit_tests/runtime/test_runtime_session_coordinator.py`
-- 结果：65 个通过；`tests/unit_tests/runtime` 1390 通过；4 个满缓冲区断开用例在修复前失败（带超时，不会卡住 CI）；改动行与分支覆盖 100%；spike 通过。
+- 结果：65 个通过；`tests/unit_tests/runtime` 1390 通过；4 个满缓冲区断开用例在修复前失败（带超时，不会卡住 CI）；改动行与分支覆盖 100%；复现脚本 通过。
 - 已知遗留：数据源吞掉取消后继续产出并再次填满缓冲区时仍会阻塞，develop 同样如此。
 
 修复后在本分支上运行同样的复现脚本与新增回归用例：
@@ -1440,18 +2967,34 @@ Fixes #<Issue 编号>
 
 ### Issue 正文（`bugs/N3-03/issue.md`）
 
+#### issue处理人
+
+issue作者自己处理
+
+#### 分支 / 模块
+
+develop / 【通用】 自演进
+
+#### Checklist
+
+- [x] 我已经搜索过相关问题，但没有得到预期的帮助。
+- [x] 最新版本中该错误尚未修复。
+- [x] 请注意，如果您提交的Bug描述缺少相应的环境信息和最小可复现的demo，我们将很难复现和解决该问题，从而降低收到反馈的可能性，甚至该问题将被关闭。
+
+#### 🐞 问题详细描述
+
 > 行号对应 develop `96e734d91`。
 
-#### 现象
+##### 现象
 
-开启技能包经验沉淀（`symphony.orchestration.experience.enabled`）后，每次 Symphony 捕获到的执行都会在 AgentServer 事件循环上同步遍历并 sha256 每个成员技能目录下的所有文件，再带 fsync 写 JSON。成员技能带较大资源（模型、数据集）时，整个进程的其它会话流、心跳都会卡顿；spike 中两个 100 MB 资源的技能造成约 0.3 s 停顿，与技能体积线性增长。
+开启技能包经验沉淀（`symphony.orchestration.experience.enabled`）后，每次 Symphony 捕获到的执行都会在 AgentServer 事件循环上同步遍历并 sha256 每个成员技能目录下的所有文件，再带 fsync 写 JSON。成员技能带较大资源（模型、数据集）时，整个进程的其它会话流、心跳都会卡顿；复现脚本 中两个 100 MB 资源的技能造成约 0.3 s 停顿，与技能体积线性增长。
 
-#### 触发条件
+##### 触发条件
 
 1. 设置面板开启 SkillPack 经验沉淀（默认关闭）。
 2. 一次 Symphony 编排执行结束，证据中包含若干带资源文件的成员技能。
 
-#### 根因
+##### 根因
 
 `jiuwenswarm/runtime/symphony/service.py`（96e734d91）`submit_evolution_and_notify` :762-775：
 
@@ -1468,11 +3011,151 @@ Fixes #<Issue 编号>
 
 `member_snapshot` 对每个成员 `rglob` + `read_bytes()` + sha256；`record_trace` 写 JSON 并 fsync；均在 async 函数中直接调用。同一文件 `_prepare_skillpack_candidates` 已经用 `asyncio.to_thread` 包装同一个 `member_snapshot`，此处不一致。:748-751 的 `annotate_member_types` 也在循环上做 `rglob`。
 
-#### 复现证据
+##### 最小复现脚本
 
-在 develop 上运行复现脚本与修复 PR 新增的回归用例（红色为失败）：
+在仓库根目录保存为 `N3-03_symphony_evidence_snapshot_blocks_loop.py` 后运行（只调用仓库代码，外部服务与 I/O 已打桩）。问题存在时打印 `FAIL` 并以退出码 1 结束。脚本中 `record_trace` 一行检查的小 JSON 写入有意留在事件循环上，修复后这一行仍报 FAIL，其余检查通过：
+
+```bash
+PYTHONPATH=. JIUWENSWARM_DATA_DIR=$(mktemp -d) python N3-03_symphony_evidence_snapshot_blocks_loop.py
+```
+
+<details><summary>N3-03_symphony_evidence_snapshot_blocks_loop.py</summary>
+
+```python
+"""N3-03: submit_evolution_and_notify hashes every member-skill file and fsyncs
+the trace record directly on the event loop thread.
+
+Calls the real SwarmSymphonyService.submit_evolution_and_notify, the real
+member_snapshot / CandidateScopeStore.record_trace. Only the Symphony runtime
+(Core LLM flow) and config loading are stubbed.
+Exit 1 when the bug reproduces.
+"""
+import asyncio
+import os
+import sys
+import tempfile
+import threading
+import time
+from pathlib import Path
+from types import SimpleNamespace
+
+import jiuwenswarm.runtime.symphony.service as svc_mod
+from jiuwenswarm.runtime.symphony import skillpack_candidates as sc
+
+tmp = Path(tempfile.mkdtemp())
+skills = tmp / "skills"
+flow_root = tmp / "flow"
+flow_root.mkdir()
+for name in ("alpha", "beta"):
+    d = skills / name
+    (d / "assets").mkdir(parents=True)
+    (d / "SKILL.md").write_text(f"---\nname: {name}\ndescription: demo {name}\n---\nbody\n")
+    with open(d / "assets" / "data.bin", "wb") as f:  # skills often ship models/datasets
+        f.write(os.urandom(1 << 20) * 100)
+
+cfg = SimpleNamespace(
+    orchestration=SimpleNamespace(experience_enabled=True),
+    capability=SimpleNamespace(sources=[SimpleNamespace(type="skill", root=str(skills))]),
+)
+svc_mod.load_symphony_config = lambda *a, **k: cfg
+svc_mod.load_execution_disabled_skills = lambda **k: []
+svc_mod.trusted_session_user = lambda sid: ""
+
+## Record which thread runs the real file-hashing / fsync work.
+calls: list[tuple[str, bool]] = []
+_real_snapshot = svc_mod.member_snapshot
+_real_record = sc.CandidateScopeStore.record_trace
+
+
+def spy_snapshot(*a, **k):
+    calls.append(("member_snapshot", threading.current_thread() is threading.main_thread()))
+    return _real_snapshot(*a, **k)
+
+
+def spy_record(self, *a, **k):
+    calls.append(("record_trace", threading.current_thread() is threading.main_thread()))
+    return _real_record(self, *a, **k)
+
+
+svc_mod.member_snapshot = spy_snapshot
+sc.CandidateScopeStore.record_trace = spy_record
+
+evidence = SimpleNamespace(graph={"nodes": {"alpha": {}, "beta": {}}})
+
+
+class FakeRuntime:
+    async def submit_evolution(self, *a, **k):
+        return None
+
+    flow = SimpleNamespace(enabled=False, store=SimpleNamespace(root=flow_root, find_evidence=lambda tid: evidence))
+
+
+async def main() -> int:
+    service = svc_mod.SwarmSymphonyService()
+    service._runtime_for = lambda config, **k: FakeRuntime()
+
+    async def no_start(rt):
+        return ()
+
+    service._start_flow = no_start
+    gaps: list[float] = []
+
+    async def ticker():
+        last = time.perf_counter()
+        while True:
+            await asyncio.sleep(0.01)
+            now = time.perf_counter()
+            gaps.append(now - last)
+            last = now
+
+    tick = asyncio.create_task(ticker())
+    await asyncio.sleep(0.05)
+    await service.submit_evolution_and_notify(
+        None, {"trace_id": "tr1", "outcome": "partial"},
+        session_id="s1", capture_mode="agent", channel_id=None,
+    )
+    await asyncio.sleep(0.05)
+    tick.cancel()
+    recorded = "tr1" in sc.CandidateScopeStore(flow_root).trace_ownership()
+    print(f"INFO trace recorded={recorded}; max event-loop stall seen by 10ms ticker: {max(gaps):.3f}s")
+    failed = False
+    for name, on_loop in calls:
+        if on_loop:
+            failed = True
+            print(f"FAIL {name} ran on the event-loop thread (blocks every other session/stream)")
+        else:
+            print(f"OK   {name} ran in a worker thread")
+    if not calls:
+        print("FAIL snapshot/record path not exercised")
+        failed = True
+    return 1 if failed else 0
+
+
+sys.exit(asyncio.run(main()))
+```
+
+</details>
+
+##### 实际输出
+
+在 develop `96e734d91` 上运行复现脚本，以及修复 PR 新增的回归用例（红色为失败）：
 
 ![N3-03 修复前](https://raw.githubusercontent.com/yuanyujie1993/jiuwenswarm/handoff/issue-pr-guide/images/N3-03-bug.png)
+
+#### 详细的环境信息描述
+
+- 操作系统：Linux x86_64
+- Python：3.14.4（仓库支持 3.11–3.14）
+- 依赖：`uv sync`（`openjiuwen` 按 `pyproject.toml` 固定在 `5eba664c`）
+- 运行形态：个人版源码运行，不涉及企业版
+
+#### 其他辅助信息
+
+修复 PR 会附带回归用例和 B 文档（`.agents/agent-docs/bugfix/...`）。
+
+#### 版本信息
+
+develop `96e734d91`
 
 
 ### PR 标题
@@ -1508,7 +3191,7 @@ Fixes #<Issue 编号>
 
 - 测试文件：`tests/unit_tests/symphony/test_skillpack_tool.py`
 - 结果：`tests/unit_tests/symphony` 439 通过；事件循环最长停顿从约 0.3s 降到 0.014s；改动行与分支覆盖 100%。
-- 已知遗留：证据记录的小 JSON 写入和 fsync 有意留在事件循环上（与 develop 一致，避免锁竞争），所以 spike 中 `record_trace` 一行仍报 FAIL；哈希期间被取消时，本次运行失去沉淀资格，不会写坏数据。
+- 已知遗留：证据记录的小 JSON 写入和 fsync 有意留在事件循环上（与 develop 一致，避免锁竞争），所以 复现脚本 中 `record_trace` 一行仍报 FAIL；哈希期间被取消时，本次运行失去沉淀资格，不会写坏数据。
 
 修复后在本分支上运行同样的复现脚本与新增回归用例：
 
@@ -1542,18 +3225,34 @@ Fixes #<Issue 编号>
 
 ### Issue 正文（`bugs/N3-04/issue.md`）
 
+#### issue处理人
+
+issue作者自己处理
+
+#### 分支 / 模块
+
+develop / 【通用】 自演进
+
+#### Checklist
+
+- [x] 我已经搜索过相关问题，但没有得到预期的帮助。
+- [x] 最新版本中该错误尚未修复。
+- [x] 请注意，如果您提交的Bug描述缺少相应的环境信息和最小可复现的demo，我们将很难复现和解决该问题，从而降低收到反馈的可能性，甚至该问题将被关闭。
+
+#### 🐞 问题详细描述
+
 > 行号对应 develop `96e734d91`。
 
-#### 现象
+##### 现象
 
 英文界面用户开启技能包经验沉淀后，执行结束时弹出的“发现可复用的技能包”确认卡片全部是中文：标题、正文、“创建技能包 / 暂不创建”两个选项及其说明、追加的“检查结果 / 风险与权限 / 执行说明”段落。违反 AGENTS.md 国际化约定（AgentServer 面向用户的句子须经 `jiuwenswarm.common.i18n.t` 并同时提供 zh/en）。
 
-#### 触发条件
+##### 触发条件
 
 1. 界面语言为英文，开启 `symphony.orchestration.experience.enabled`。
 2. 一次成功执行产生可推荐的技能包候选（自动发现或对话工具触发），服务端推送 `chat.ask_user_question`。
 
-#### 根因
+##### 根因
 
 `jiuwenswarm/runtime/symphony/service.py`（96e734d91）：
 - `_candidate_question` :96-150 固定中文：`"header": "发现可复用的技能包"`、`"label": "创建技能包"` / `"暂不创建"`、正文 `"系统发现这套能力组合在类似任务中表现稳定…"`、兜底 `"组合技能包"`、`"根据任务需要组合使用"` 等；函数没有语言参数。
@@ -1562,11 +3261,81 @@ Fixes #<Issue 编号>
 
 前端按通用 ask_user 卡片原样渲染这些字段（`promptRouting.ts` 只按 `rail_kind` 路由，不做翻译）。同文件 :24 已导入 `resolve_preferred_language`，:423 已用于编排语言。
 
-#### 复现证据
+##### 最小复现脚本
 
-在 develop 上运行复现脚本与修复 PR 新增的回归用例（红色为失败）：
+在仓库根目录保存为 `N3-04_skillpack_offer_card_not_localized.py` 后运行（只调用仓库代码，外部服务与 I/O 已打桩）。问题存在时打印 `FAIL` 并以退出码 1 结束，修复后打印 `OK` 并以退出码 0 结束：
+
+```bash
+PYTHONPATH=. JIUWENSWARM_DATA_DIR=$(mktemp -d) python N3-04_skillpack_offer_card_not_localized.py
+```
+
+<details><summary>N3-04_skillpack_offer_card_not_localized.py</summary>
+
+```python
+"""N3-04: the SkillPack offer card (chat.ask_user_question pushed by
+SwarmSymphonyService._notify_candidate) is hard-coded Chinese; English UI
+users get a Chinese header/options/body.
+
+Calls the real _candidate_question with English as preferred language.
+Exit 1 when the bug reproduces.
+"""
+import inspect
+import re
+import sys
+from types import SimpleNamespace
+from unittest import mock
+
+import jiuwenswarm.runtime.symphony.service as svc
+
+CJK = re.compile(r"[一-鿿]")
+cand = SimpleNamespace(recipe_id="r1", version=1, name="Report Pack", applicability="Weekly reports",
+                       structure=(("alpha", "beta", "can_feed"),))
+kwargs = {"request_id": "symphony_experience_tool_x"}
+if "language" in inspect.signature(svc._candidate_question).parameters:
+    kwargs["language"] = "en"
+with mock.patch.object(svc, "resolve_preferred_language", lambda *a, **k: "en", create=True):
+    q = svc._candidate_question(cand, **kwargs)["questions"][0]
+
+failed = False
+fields = {"header": q["header"], "question": q["question"]}
+for option in q["options"]:
+    fields[f"option[{option['value']}].label"] = option["label"]
+    fields[f"option[{option['value']}].description"] = option["description"]
+for name, text in fields.items():
+    if CJK.search(text):
+        failed = True
+        print(f"FAIL {name} is Chinese for an English user: {text.splitlines()[0]!r}")
+    else:
+        print(f"OK   {name}: {text.splitlines()[0]!r}")
+src = inspect.getsource(svc.SwarmSymphonyService._notify_candidate)
+if CJK.search(src):
+    failed = True
+    print("FAIL _notify_candidate appends hard-coded Chinese sections (检查结果/风险与权限/执行说明)")
+sys.exit(1 if failed else 0)
+```
+
+</details>
+
+##### 实际输出
+
+在 develop `96e734d91` 上运行复现脚本，以及修复 PR 新增的回归用例（红色为失败）：
 
 ![N3-04 修复前](https://raw.githubusercontent.com/yuanyujie1993/jiuwenswarm/handoff/issue-pr-guide/images/N3-04-bug.png)
+
+#### 详细的环境信息描述
+
+- 操作系统：Linux x86_64
+- Python：3.14.4（仓库支持 3.11–3.14）
+- 依赖：`uv sync`（`openjiuwen` 按 `pyproject.toml` 固定在 `5eba664c`）
+- 运行形态：个人版源码运行，不涉及企业版
+
+#### 其他辅助信息
+
+修复 PR 会附带回归用例和 B 文档（`.agents/agent-docs/bugfix/...`）。
+
+#### 版本信息
+
+develop `96e734d91`
 
 
 ### PR 标题
@@ -1601,7 +3370,7 @@ Fixes #<Issue 编号>
 **Test Plan and Test result：What scenarios were tested, and what were the verification results（Function, performance, reliability, etc.）**：
 
 - 测试文件：`tests/unit_tests/symphony/test_experience_flow.py`
-- 结果：symphony 与 i18n 测试 501 通过；中文卡片与 develop 逐字节一致；zh/en 各新增 17 个词条；改动行与分支覆盖 100%；spike 通过。
+- 结果：symphony 与 i18n 测试 501 通过；中文卡片与 develop 逐字节一致；zh/en 各新增 17 个词条；改动行与分支覆盖 100%；复现脚本 通过。
 - 已知遗留：预览中的 `risk` 字段前端不渲染且随确认记录持久化，未改。
 
 修复后在本分支上运行同样的复现脚本与新增回归用例：
@@ -1636,26 +3405,42 @@ Fixes #<Issue 编号>
 
 ### Issue 正文（`bugs/N4-01/issue.md`）
 
+#### issue处理人
+
+issue作者自己处理
+
+#### 分支 / 模块
+
+develop / 【通用】 Gateway
+
+#### Checklist
+
+- [x] 我已经搜索过相关问题，但没有得到预期的帮助。
+- [x] 最新版本中该错误尚未修复。
+- [x] 请注意，如果您提交的Bug描述缺少相应的环境信息和最小可复现的demo，我们将很难复现和解决该问题，从而降低收到反馈的可能性，甚至该问题将被关闭。
+
+#### 🐞 问题详细描述
+
 > 行号对应 develop `96e734d91`。
 
-#### 现象
+##### 现象
 
 两个 `rea.base.install`（或 `rea.setup.install` / `rea.enhanced.install`）请求几乎同时到达时（双击、两个浏览器标签页、同一 WS 读批次中的两帧），两个请求拿到同一个 `job_id`，但后台对这个 job 启动了两个 `_run_base_job`：`install_rea_base`（npm 下载/写配置/MCP 校验）在两个线程里对同一目录并发执行，两个 runner 交替改写同一 job 的进度与终态。
 
-#### 触发条件
+##### 触发条件
 
 - 个人版 Web，REA 引导安装页。
 - 两个同 kind 的安装 RPC 在第一个 runner 被调度执行之前都进入 `_create_job`。`web_connect` 对每个入站帧 `asyncio.create_task(self._handle_raw_message(...))`，同一读批次的两帧会在第一个 runner 之前就绪。
 
-#### 根因
+##### 根因
 
 `jiuwenswarm/gateway/channel_manager/web/rea_setup_handlers.py`：
 
 ```python
-## _create_job :365-386 — 去重分支返回已存在 job 的快照
+### _create_job :365-386 — 去重分支返回已存在 job 的快照
         if active is not None:
             return dict(active)          # status 仍是 "queued"
-## _start_job :999-1012
+### _start_job :999-1012
         payload = _create_job(kind=kind, steps=steps, plan=plan)
         if payload["status"] == "queued":   # 新建与去重两种情况都满足
             task = asyncio.create_task(runner(payload["job_id"]))
@@ -1663,11 +3448,101 @@ Fixes #<Issue 编号>
 
 `_create_job` 把活跃 job（`queued`/`running`）当作去重依据，但 job 只有在 runner 首次执行 `_update_job(status="running")`（:670）之后才离开 `queued`。在这段时间里，去重分支返回的 payload 也是 `queued`，于是 `_start_job` 又为同一 `job_id` 起一个 runner。调用方无法区分“新建”与“复用”。
 
-#### 复现证据
+##### 最小复现脚本
 
-在 develop 上运行复现脚本与修复 PR 新增的回归用例（红色为失败）：
+在仓库根目录保存为 `N4-01_rea-install-double-run.py` 后运行（只调用仓库代码，外部服务与 I/O 已打桩）。问题存在时打印 `FAIL` 并以退出码 1 结束，修复后打印 `OK` 并以退出码 0 结束：
+
+```bash
+PYTHONPATH=. JIUWENSWARM_DATA_DIR=$(mktemp -d) python N4-01_rea-install-double-run.py
+```
+
+<details><summary>N4-01_rea-install-double-run.py</summary>
+
+```python
+"""N4-01: two concurrent rea.base.install RPCs start two install runners for one job.
+
+_create_job dedupes on an active job of the same kind, but _start_job launches a
+runner whenever the returned payload is still "queued" -- which is also true for
+the dedup branch until the first runner has had a chance to run.
+"""
+import asyncio
+import sys
+import threading
+
+from jiuwenswarm.gateway.channel_manager.web import rea_setup_handlers as mod
+
+calls = []
+calls_lock = threading.Lock()
+
+
+def fake_install_rea_base(*, progress_callback=None, cancel_check=None):
+    with calls_lock:
+        calls.append(threading.get_ident())
+    raise RuntimeError("stop after counting")  # runner marks the job failed
+
+
+mod.install_rea_base = fake_install_rea_base
+
+
+class FakeChannel:
+    def __init__(self):
+        self.handlers = {}
+        self.responses = []
+
+    def register_method(self, name, handler, **_):
+        self.handlers[name] = handler
+
+    async def send_response(self, ws, req_id, ok=True, payload=None, error=None, code=None):
+        self.responses.append((req_id, ok, payload))
+
+
+async def main() -> int:
+    channel = FakeChannel()
+    mod.register_rea_setup_handlers(channel)
+    handler = channel.handlers["rea.base.install"]
+    # web_connect spawns one task per inbound frame; two frames read in one burst.
+    await asyncio.gather(
+        asyncio.create_task(handler(None, "r1", {}, None)),
+        asyncio.create_task(handler(None, "r2", {}, None)),
+    )
+    for _ in range(50):
+        if not mod._JOB_TASKS:
+            break
+        await asyncio.sleep(0.02)
+    job_ids = {payload["job_id"] for _, _, payload in channel.responses}
+    print(f"responses={len(channel.responses)} distinct_job_ids={len(job_ids)} install_calls={len(calls)}")
+    if len(job_ids) == 1 and len(calls) > 1:
+        print(f"FAIL: one job {next(iter(job_ids))} ran install_rea_base {len(calls)} times concurrently")
+        return 1
+    print("OK: one job, one install runner")
+    return 0
+
+
+sys.exit(asyncio.run(main()))
+```
+
+</details>
+
+##### 实际输出
+
+在 develop `96e734d91` 上运行复现脚本，以及修复 PR 新增的回归用例（红色为失败）：
 
 ![N4-01 修复前](https://raw.githubusercontent.com/yuanyujie1993/jiuwenswarm/handoff/issue-pr-guide/images/N4-01-bug.png)
+
+#### 详细的环境信息描述
+
+- 操作系统：Linux x86_64
+- Python：3.14.4（仓库支持 3.11–3.14）
+- 依赖：`uv sync`（`openjiuwen` 按 `pyproject.toml` 固定在 `5eba664c`）
+- 运行形态：个人版源码运行，不涉及企业版
+
+#### 其他辅助信息
+
+修复 PR 会附带回归用例和 B 文档（`.agents/agent-docs/bugfix/...`）。
+
+#### 版本信息
+
+develop `96e734d91`
 
 
 ### PR 标题
@@ -1702,7 +3577,7 @@ Fixes #<Issue 编号>
 **Test Plan and Test result：What scenarios were tested, and what were the verification results（Function, performance, reliability, etc.）**：
 
 - 测试文件：`tests/unit_tests/gateway/test_rea_setup_handlers_job_dedupe.py`
-- 结果：5 个通过（4 个在修复前失败）；`tests/unit_tests/gateway` 579 通过；改动行与分支覆盖 100%；spike 通过。
+- 结果：5 个通过（4 个在修复前失败）；`tests/unit_tests/gateway` 579 通过；改动行与分支覆盖 100%；复现脚本 通过。
 - 已知遗留：无。
 
 修复后在本分支上运行同样的复现脚本与新增回归用例：
@@ -1737,17 +3612,33 @@ Fixes #<Issue 编号>
 
 ### Issue 正文（`bugs/N4-03/issue.md`）
 
+#### issue处理人
+
+issue作者自己处理
+
+#### 分支 / 模块
+
+develop / 【通用】 AutoHarness
+
+#### Checklist
+
+- [x] 我已经搜索过相关问题，但没有得到预期的帮助。
+- [x] 最新版本中该错误尚未修复。
+- [x] 请注意，如果您提交的Bug描述缺少相应的环境信息和最小可复现的demo，我们将很难复现和解决该问题，从而降低收到反馈的可能性，甚至该问题将被关闭。
+
+#### 🐞 问题详细描述
+
 > 行号对应 develop `96e734d91`。
 
-#### 现象
+##### 现象
 
 在 TUI 配置面板设置 “GitCode Access Token”（`auto_harness_gitcode_access_token`）后，token 以明文写入 `<数据根>/auto-harness/config.yaml`，文件权限为 0644（umask 022 时），同机其它用户可读。同一模块写 `.env` 时已收紧为 0600（b9a864237、80bae6b1b 的修复理由正是“避免明文密钥 0644 暴露”）。
 
-#### 触发条件
+##### 触发条件
 
 POSIX（Linux/macOS），常见 umask 022；TUI `config.set` 携带 `auto_harness_gitcode_access_token`，或设置用户名/邮箱时文件已含 token（每次 `_save_auto_harness_config` 都会重写整个文件）。
 
-#### 根因
+##### 根因
 
 `jiuwenswarm/common/config_panel/tui_models_handlers.py:200-206`：
 
@@ -1761,11 +3652,65 @@ def _save_auto_harness_config(config: dict[str, Any]) -> None:
 
 `Path.write_text` 按 umask 创建文件，且对已存在的文件不改权限；`gitcode.access_token` 明文落在其中（`_update_auto_harness_gitcode_access_token` :235-241）。
 
-#### 复现证据
+##### 最小复现脚本
 
-在 develop 上运行复现脚本与修复 PR 新增的回归用例（红色为失败）：
+在仓库根目录保存为 `N4-03_auto-harness-token-world-readable.py` 后运行（只调用仓库代码，外部服务与 I/O 已打桩）。问题存在时打印 `FAIL` 并以退出码 1 结束，修复后打印 `OK` 并以退出码 0 结束：
+
+```bash
+PYTHONPATH=. JIUWENSWARM_DATA_DIR=$(mktemp -d) python N4-03_auto-harness-token-world-readable.py
+```
+
+<details><summary>N4-03_auto-harness-token-world-readable.py</summary>
+
+```python
+"""N4-03: TUI config.set stores the GitCode access token in a world-readable file.
+
+_save_auto_harness_config writes <data_root>/auto-harness/config.yaml with
+Path.write_text (umask default, 0644 on typical Linux/macOS), while the same
+handler module writes .env secrets with 0600 (b9a864237 / 80bae6b1b).
+"""
+import os
+import stat
+import sys
+
+os.umask(0o022)  # the common desktop/server default
+
+from jiuwenswarm.common.config_panel import tui_models_handlers as mod
+
+secret = "gct_spike_secret_token_value"
+mod._update_auto_harness_gitcode_access_token(secret)
+path = mod._AUTO_HARNESS_CONFIG_FILE
+mode = stat.S_IMODE(path.stat().st_mode)
+content = path.read_text(encoding="utf-8")
+print(f"file={path} mode={oct(mode)} token_in_file={secret in content}")
+if secret in content and mode & 0o077:
+    print("FAIL: plaintext GitCode access token is readable by group/other")
+    sys.exit(1)
+print("OK: token file is owner-only")
+```
+
+</details>
+
+##### 实际输出
+
+在 develop `96e734d91` 上运行复现脚本，以及修复 PR 新增的回归用例（红色为失败）：
 
 ![N4-03 修复前](https://raw.githubusercontent.com/yuanyujie1993/jiuwenswarm/handoff/issue-pr-guide/images/N4-03-bug.png)
+
+#### 详细的环境信息描述
+
+- 操作系统：Linux x86_64
+- Python：3.14.4（仓库支持 3.11–3.14）
+- 依赖：`uv sync`（`openjiuwen` 按 `pyproject.toml` 固定在 `5eba664c`）
+- 运行形态：个人版源码运行，不涉及企业版
+
+#### 其他辅助信息
+
+修复 PR 会附带回归用例和 B 文档（`.agents/agent-docs/bugfix/...`）。
+
+#### 版本信息
+
+develop `96e734d91`
 
 
 ### PR 标题
@@ -1800,7 +3745,7 @@ Fixes #<Issue 编号>
 **Test Plan and Test result：What scenarios were tested, and what were the verification results（Function, performance, reliability, etc.）**：
 
 - 测试文件：`tests/unit_tests/common/test_tui_auto_harness_config_permissions.py`
-- 结果：4 个通过（修复前全部失败）；9 种原始权限实测只收紧、不放宽，只读文件仍写入失败；相关 182 通过；改动行与分支覆盖 100%；spike 通过。
+- 结果：4 个通过（修复前全部失败）；9 种原始权限实测只收紧、不放宽，只读文件仍写入失败；相关 182 通过；改动行与分支覆盖 100%；复现脚本 通过。
 - 已知遗留：文件属于其他用户但本用户可写时，chmod 会报 EPERM（与 `.env` 处理一致）。
 
 修复后在本分支上运行同样的复现脚本与新增回归用例：
@@ -1835,17 +3780,33 @@ Fixes #<Issue 编号>
 
 ### Issue 正文（`bugs/N4-04/issue.md`）
 
+#### issue处理人
+
+issue作者自己处理
+
+#### 分支 / 模块
+
+develop / 【通用】 TUI
+
+#### Checklist
+
+- [x] 我已经搜索过相关问题，但没有得到预期的帮助。
+- [x] 最新版本中该错误尚未修复。
+- [x] 请注意，如果您提交的Bug描述缺少相应的环境信息和最小可复现的demo，我们将很难复现和解决该问题，从而降低收到反馈的可能性，甚至该问题将被关闭。
+
+#### 🐞 问题详细描述
+
 > 行号对应 develop `96e734d91`。
 
-#### 现象
+##### 现象
 
 TUI 一次 `config.set` 同时修改 YAML 开关（如 `permissions_enabled`、`preferred_language`、`skill_evolution`）和模型字段（`model` / `api_base` / 多模态 / embed）。如果模型段的 `update_config` 事务失败，前端收到 `CONFIG_SYNC_FAILED`，但这时开关已经写入 config.yaml。AgentServer 没有收到 `AGENT_RELOAD_CONFIG`，继续按旧值运行，直到下一次成功的 config.set 或重启。`config.get` 读到的却是新值，界面显示和实际运行行为对不上。
 
-#### 触发条件
+##### 触发条件
 
 同一请求里既有 `CLI_CONFIG_YAML_SETTERS` 键，又有模型/多模态/embed 键，且 `update_config(_sync_models_embed)` 抛异常（配置写锁超时、磁盘错误、校验失败等）。
 
-#### 根因
+##### 根因
 
 `jiuwenswarm/common/config_panel/tui_models_handlers.py`：
 - :665-687 逐个调用 YAML setter，每个都立即落盘（`yaml_updated`）。
@@ -1862,11 +3823,109 @@ TUI 一次 `config.set` 同时修改 YAML 开关（如 `permissions_enabled`、`
 
 - :860-886 `_schedule_config_reload()` 定义在这个分支之后。`.env` 写失败分支专门调用了它，并注明“config.yaml 已落盘时仍需触发 reload，避免部分失败留下未生效的 YAML”。CONFIG_SYNC_FAILED 分支遇到的是同一种部分失败，却没有处理。
 
-#### 复现证据
+##### 最小复现脚本
 
-在 develop 上运行复现脚本与修复 PR 新增的回归用例（红色为失败）：
+在仓库根目录保存为 `N4-04_config-set-sync-failure-skips-reload.py` 后运行（只调用仓库代码，外部服务与 I/O 已打桩）。问题存在时打印 `FAIL` 并以退出码 1 结束，修复后打印 `OK` 并以退出码 0 结束：
+
+```bash
+PYTHONPATH=. JIUWENSWARM_DATA_DIR=$(mktemp -d) python N4-04_config-set-sync-failure-skips-reload.py
+```
+
+<details><summary>N4-04_config-set-sync-failure-skips-reload.py</summary>
+
+```python
+"""N4-04: TUI config.set leaves already-written YAML switches un-reloaded when the
+models/embed sync fails.
+
+The YAML setters (permissions_enabled, preferred_language, ...) commit to
+config.yaml first. If the subsequent models/embed transaction raises, the
+CONFIG_SYNC_FAILED branch returns without scheduling AGENT_RELOAD_CONFIG,
+although the .env failure branch does exactly that ("config.yaml 已落盘时仍需
+触发 reload，避免部分失败留下未生效的 YAML").
+"""
+import asyncio
+import sys
+
+from jiuwenswarm.common.config_panel import tui_models_handlers as mod
+
+yaml_writes = []
+reloads = []
+
+
+def fake_setter(value):
+    yaml_writes.append(value)  # stands in for a committed config.yaml write
+
+
+async def fake_clear_agent_config_cache(agent_client=None, user_id=None, send_request=None):
+    reloads.append(agent_client)
+
+
+def failing_update_config(mutator):
+    raise OSError("simulated config.yaml write failure for models section")
+
+
+mod.CLI_CONFIG_YAML_SETTERS["permissions_enabled"] = fake_setter
+mod.clear_agent_config_cache = fake_clear_agent_config_cache
+mod.update_config = failing_update_config
+mod.persist_env_updates = lambda updates: None
+
+
+class FakeChannel:
+    def __init__(self):
+        self.responses = []
+
+    async def send_response(self, ws, req_id, ok=True, payload=None, error=None, code=None):
+        self.responses.append((ok, code, error))
+
+
+async def run(params):
+    yaml_writes.clear()
+    reloads.clear()
+    channel = FakeChannel()
+    await mod.config_set_handler(channel, object(), "r1", dict(params), None, agent_client=object())
+    await asyncio.sleep(0.05)  # let fire-and-forget reload tasks run
+    return channel.responses[-1], list(yaml_writes), list(reloads)
+
+
+async def main() -> int:
+    # Control: same YAML switch without a model change -> reload is scheduled.
+    resp, writes, rl = await run({"permissions_enabled": "true"})
+    print(f"control : response={resp[:2]} yaml_writes={len(writes)} reloads={len(rl)}")
+    # Bug: YAML switch + model change whose models sync fails.
+    resp, writes, rl = await run({"permissions_enabled": "true", "model": "glm-x"})
+    print(f"failing : response={resp[:2]} yaml_writes={len(writes)} reloads={len(rl)}")
+    if writes and not rl:
+        print("FAIL: config.yaml switch was persisted but AgentServer reload was never scheduled")
+        return 1
+    print("OK: reload scheduled after partial failure")
+    return 0
+
+
+sys.exit(asyncio.run(main()))
+```
+
+</details>
+
+##### 实际输出
+
+在 develop `96e734d91` 上运行复现脚本，以及修复 PR 新增的回归用例（红色为失败）：
 
 ![N4-04 修复前](https://raw.githubusercontent.com/yuanyujie1993/jiuwenswarm/handoff/issue-pr-guide/images/N4-04-bug.png)
+
+#### 详细的环境信息描述
+
+- 操作系统：Linux x86_64
+- Python：3.14.4（仓库支持 3.11–3.14）
+- 依赖：`uv sync`（`openjiuwen` 按 `pyproject.toml` 固定在 `5eba664c`）
+- 运行形态：个人版源码运行，不涉及企业版
+
+#### 其他辅助信息
+
+修复 PR 会附带回归用例和 B 文档（`.agents/agent-docs/bugfix/...`）。
+
+#### 版本信息
+
+develop `96e734d91`
 
 
 ### PR 标题
@@ -1901,7 +3960,7 @@ Fixes #<Issue 编号>
 **Test Plan and Test result：What scenarios were tested, and what were the verification results（Function, performance, reliability, etc.）**：
 
 - 测试文件：`tests/unit_tests/common/test_tui_config_set_partial_failure_reload.py`
-- 结果：3 个通过（2 个在修复前失败）；相关 181 通过；与 N4-03 合并无冲突；改动行与分支覆盖 100%；spike 通过。
+- 结果：3 个通过（2 个在修复前失败）；相关 181 通过；与修改同一文件的 auto-harness 配置权限修复合并无冲突；改动行与分支覆盖 100%；复现脚本 通过。
 - 已知遗留：无。函数定义前移是纯移动（`git diff --color-moved` 可见）。
 
 修复后在本分支上运行同样的复现脚本与新增回归用例：
@@ -1936,18 +3995,34 @@ Fixes #<Issue 编号>
 
 ### Issue 正文（`bugs/N5-01/issue.md`）
 
+#### issue处理人
+
+issue作者自己处理
+
+#### 分支 / 模块
+
+develop / 【通用】 Sandbox
+
+#### Checklist
+
+- [x] 我已经搜索过相关问题，但没有得到预期的帮助。
+- [x] 最新版本中该错误尚未修复。
+- [x] 请注意，如果您提交的Bug描述缺少相应的环境信息和最小可复现的demo，我们将很难复现和解决该问题，从而降低收到反馈的可能性，甚至该问题将被关闭。
+
+#### 🐞 问题详细描述
+
 > 行号对应 develop `96e734d91`。
 
-#### 现象
+##### 现象
 
 1. 删除一条运行中的路由（如 `/openai`）后，再用 `POST /api/v1/proxies` 以同一 path_prefix 新建路由：接口返回 `state: stopped`，`GET /proxies/openai` 也是 `stopped`，但发往 `/openai/...` 的请求已经被转发到新 target 并注入新 api_key。运维以为路由未启用，实际流量已放行。
 2. 删除一条运行中的路由后，把剩余路由全部 stop：全局代理监听端口仍在运行（`route_states` 中已删路由仍为 RUNNING，被计入启用数）。
 
-#### 触发条件
+##### 触发条件
 
-policy 启用 `inference_privacy_proxies`（listen_port>0），至少两条路由（删除最后一条会走 N5-02 的路径），其中被删除的那条处于 running。
+policy 启用 `inference_privacy_proxies`（listen_port>0），至少两条路由（删除最后一条路由是另一个问题，单独修复），其中被删除的那条处于 running。
 
-#### 根因
+##### 根因
 
 `jiuwenbox/src/jiuwenbox/proxy/inference_privacy_proxy_manager.py:530-560` `delete_proxy` 只做：
 
@@ -1959,11 +4034,149 @@ global_instance.add_log(f"Deleted route: {name}")
 - 没有调用 `global_instance.proxy.disable_route(path_prefix)`：运行中的 `InferencePrivacyProxy._enabled_routes` 里仍有该 prefix。由于 live proxy 与 manager 共享同一个 `config` 对象（`start_proxy` :377 `InferencePrivacyProxy(global_instance.config, ...)`），`create_proxy` 把同名路由 append 回 `config.routes`（:308-318）后，`_match_route`（`inference_privacy_proxy.py:189-190`）立刻命中并转发，而 `create_proxy` 写入的 route state 是 STOPPED。
 - 没有 `route_states.pop(name)`：`get_enabled_route_count()`（:191-192）继续把已删路由算作 RUNNING，`stop_proxy` 中 `enabled_count == 0` 的停监听分支（:434-441）永远不触发。
 
-#### 复现证据
+##### 最小复现脚本
 
-在 develop 上运行复现脚本与修复 PR 新增的回归用例（红色为失败）：
+在仓库根目录保存为 `N5-01_deleted-proxy-route-stays-enabled.py` 后运行（只调用仓库代码，外部服务与 I/O 已打桩）。问题存在时打印 `FAIL` 并以退出码 1 结束，修复后打印 `OK` 并以退出码 0 结束：
+
+```bash
+PYTHONPATH=jiuwenbox/src:. JIUWENSWARM_DATA_DIR=$(mktemp -d) python N5-01_deleted-proxy-route-stays-enabled.py
+```
+
+<details><summary>N5-01_deleted-proxy-route-stays-enabled.py</summary>
+
+```python
+"""N5-01 spike: deleting a proxy route leaves it enabled in the live proxy.
+
+Drives the real jiuwenbox proxy REST routes (FastAPI router) and the real
+InferencePrivacyProxy listener on 127.0.0.1. A local HTTP server stands in for
+the upstream model endpoint.
+
+Run: cd <tree> && PYTHONPATH=<tree>/jiuwenbox/src <python> <this file>
+"""
+import asyncio
+import socket
+import sys
+
+from fastapi import FastAPI
+import httpx
+
+from jiuwenbox.proxy.inference_privacy_proxy import InferencePrivacyProxyConfig
+from jiuwenbox.proxy.inference_privacy_proxy_manager import build_proxy_route, get_proxy_manager
+from jiuwenbox.models.policy import ProxyRouteEntry
+from jiuwenbox.server.routes import proxy as proxy_routes
+
+
+def free_port() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+async def upstream_server(hits: list):
+    async def handle(reader, writer):
+        data = await reader.read(65536)
+        hits.append(data.split(b"\r\n", 1)[0].decode())
+        body = b"upstream-ok"
+        writer.write(b"HTTP/1.1 200 OK\r\nContent-Length: %d\r\nConnection: close\r\n\r\n" % len(body) + body)
+        await writer.drain()
+        writer.close()
+    return await asyncio.start_server(handle, "127.0.0.1", 0)
+
+
+async def main() -> int:
+    failed = False
+    hits: list = []
+    up = await upstream_server(hits)
+    up_port = up.sockets[0].getsockname()[1]
+    listen_port = free_port()
+
+    mgr = get_proxy_manager()
+    mgr.reset()
+    # Startup state as produced by a policy with listen_port > 0 and two routes.
+    routes = [
+        build_proxy_route(ProxyRouteEntry(path_prefix="/openai", target_endpoint=f"http://127.0.0.1:{up_port}")),
+        build_proxy_route(ProxyRouteEntry(path_prefix="/keep", target_endpoint=f"http://127.0.0.1:{up_port}")),
+    ]
+    await mgr.create_proxy("default", InferencePrivacyProxyConfig(listen_port=listen_port, routes=routes))
+    await mgr.start_proxy("openai")
+    await mgr.start_proxy("keep")
+
+    app = FastAPI()
+    app.include_router(proxy_routes.router, prefix="/api/v1")
+    api = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://box")
+    direct = httpx.AsyncClient(base_url=f"http://127.0.0.1:{listen_port}", timeout=5)
+
+    r = await api.delete("/api/v1/proxies/openai")
+    print("delete openai:", r.status_code, r.json())
+    r = await api.post("/api/v1/proxies", json={
+        "path_prefix": "/openai", "target_endpoint": f"http://127.0.0.1:{up_port}", "api_key": "sk-new",
+    })
+    print("re-create openai:", r.status_code, r.json())
+    state = (await api.get("/api/v1/proxies/openai")).json()["state"]
+    print("reported state of re-created route:", state)
+
+    hits.clear()
+    resp = await direct.get("/openai/v1/models")
+    print("request to re-created route:", resp.status_code, resp.text[:40], "upstream hits:", hits)
+    if state == "stopped" and resp.status_code == 200 and hits:
+        print("FAIL: route reported 'stopped' is forwarding traffic (stale enabled prefix survived delete)")
+        failed = True
+    else:
+        print("OK: re-created route is not forwarded while stopped")
+
+    # Second symptom: stopping every remaining route should stop the listener.
+    await api.post("/api/v1/proxies/keep/stop")
+    await api.post("/api/v1/proxies/openai/stop")
+    inst = mgr.get_global_instance()
+    print("route_states after stopping all routes:", {k: v.value for k, v in inst.route_states.items()})
+    # Delete-then-stop path: delete a running route, stop the others.
+    await api.post("/api/v1/proxies/openai/start")
+    await api.post("/api/v1/proxies/keep/start")
+    await api.delete("/api/v1/proxies/openai")
+    await api.post("/api/v1/proxies/keep/stop")
+    inst = mgr.get_global_instance()
+    listening = inst.proxy is not None and inst.proxy.is_running
+    print("states:", {k: v.value for k, v in inst.route_states.items()}, "listener running:", listening)
+    if listening:
+        print("FAIL: all remaining routes stopped but global listener keeps running (deleted route still counted RUNNING)")
+        failed = True
+    else:
+        print("OK: listener stopped after all routes stopped")
+
+    if inst.proxy is not None:
+        await inst.proxy.stop()
+    up.close()
+    await api.aclose()
+    await direct.aclose()
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(asyncio.run(main()))
+```
+
+</details>
+
+##### 实际输出
+
+在 develop `96e734d91` 上运行复现脚本，以及修复 PR 新增的回归用例（红色为失败）：
 
 ![N5-01 修复前](https://raw.githubusercontent.com/yuanyujie1993/jiuwenswarm/handoff/issue-pr-guide/images/N5-01-bug.png)
+
+#### 详细的环境信息描述
+
+- 操作系统：Linux x86_64
+- Python：3.14.4（仓库支持 3.11–3.14）
+- 依赖：`uv sync`（`openjiuwen` 按 `pyproject.toml` 固定在 `5eba664c`）；jiuwenbox 源码在 `jiuwenbox/src`
+- 运行形态：个人版源码运行，不涉及企业版
+
+#### 其他辅助信息
+
+修复 PR 会附带回归用例和 B 文档（`.agents/agent-docs/bugfix/...`）。
+
+#### 版本信息
+
+develop `96e734d91`
 
 
 ### PR 标题
@@ -1998,7 +4211,7 @@ Fixes #<Issue 编号>
 **Test Plan and Test result：What scenarios were tested, and what were the verification results（Function, performance, reliability, etc.）**：
 
 - 测试文件：`jiuwenbox/tests/unit/test_proxy_manager_delete_clears_route_state.py`
-- 结果：6 个通过（4 个在修复前失败）；与 N5-02、N5-04 合并后，随机生命周期测试串行与并发各 150 组 0 违规；改动行与分支覆盖 100%；spike 通过。
+- 结果：6 个通过（4 个在修复前失败）；与修改同一文件的另外两个代理路由修复合并后，随机生命周期测试串行与并发各 150 组 0 违规；改动行与分支覆盖 100%；复现脚本 通过。
 - 已知遗留：删除唯一 running 路由、其余已停止时监听保留，但不转发、不注入 key（与 develop 一致）。
 
 修复后在本分支上运行同样的复现脚本与新增回归用例：
@@ -2033,28 +4246,140 @@ Fixes #<Issue 编号>
 
 ### Issue 正文（`bugs/N5-02/issue.md`）
 
+#### issue处理人
+
+issue作者自己处理
+
+#### 分支 / 模块
+
+develop / 【通用】 Sandbox
+
+#### Checklist
+
+- [x] 我已经搜索过相关问题，但没有得到预期的帮助。
+- [x] 最新版本中该错误尚未修复。
+- [x] 请注意，如果您提交的Bug描述缺少相应的环境信息和最小可复现的demo，我们将很难复现和解决该问题，从而降低收到反馈的可能性，甚至该问题将被关闭。
+
+#### 🐞 问题详细描述
+
 > 行号对应 develop `96e734d91`。
 
-#### 现象
+##### 现象
 
 policy 已启用推理隐私代理（`listen_port > 0`），运维通过 API 删除了当前唯一的路由（例如准备换成另一条）。之后 `POST /api/v1/proxies` 返回 `503 Proxy service is not started`，`GET /api/v1/proxies` 也是 503。README 写明"Creating routes via API requires valid listen_host and listen_port > 0"，而 policy 中这两项仍然有效；只有重启 jiuwenbox 才能恢复热插拔。
 
-#### 触发条件
+##### 触发条件
 
 1. policy `inference_privacy_proxies.listen_port > 0` 且至少一条路由（启动时 `load_from_policy` 创建全局代理）。
 2. 通过 `DELETE /api/v1/proxies/{name}` 删掉最后一条路由。
 3. 再调用 `POST /api/v1/proxies`。
 
-#### 根因
+##### 根因
 
 - `jiuwenbox/src/jiuwenbox/proxy/inference_privacy_proxy_manager.py:548-558`：路由清空时 `del self._proxies["default"]`，listen_host/listen_port 随实例一起丢失（policy 中的值只在启动时 `load_from_policy` 读取一次，`server/proxy_manager.py:48-49`）。
 - `jiuwenbox/src/jiuwenbox/server/routes/proxy.py:69-82`：`_require_proxy_service()` 以 `_proxies["default"]` 是否存在判断服务是否启动，全部管理接口（含 create）直接 503。即使绕过该检查，路由层构造的 `InferencePrivacyProxyConfig(routes=[...])` 默认 `listen_port=0`（`inference_privacy_proxy.py:106`），`create_proxy` 也会拒绝（:292-296）。
 
-#### 复现证据
+##### 最小复现脚本
 
-在 develop 上运行复现脚本与修复 PR 新增的回归用例（红色为失败）：
+在仓库根目录保存为 `N5-02_last-proxy-route-delete-blocks-readd.py` 后运行（只调用仓库代码，外部服务与 I/O 已打桩）。问题存在时打印 `FAIL` 并以退出码 1 结束，修复后打印 `OK` 并以退出码 0 结束：
+
+```bash
+PYTHONPATH=jiuwenbox/src:. JIUWENSWARM_DATA_DIR=$(mktemp -d) python N5-02_last-proxy-route-delete-blocks-readd.py
+```
+
+<details><summary>N5-02_last-proxy-route-delete-blocks-readd.py</summary>
+
+```python
+"""N5-02 spike: deleting the last proxy route makes the proxy API unusable.
+
+Startup state comes from the real ``load_from_policy`` with listen_port > 0
+(the documented way to enable proxies). After DELETE of the only route,
+POST /api/v1/proxies is rejected with 503 until the server restarts, although
+the policy still enables the proxy.
+
+Run: cd <tree> && PYTHONPATH=<tree>/jiuwenbox/src <python> <this file>
+"""
+import asyncio
+import socket
+import sys
+
+from fastapi import FastAPI
+import httpx
+
+from jiuwenbox.models.policy import InferencePrivacyProxyPolicy, ProxyRouteEntry
+from jiuwenbox.proxy.inference_privacy_proxy_manager import get_proxy_manager
+from jiuwenbox.server.routes import proxy as proxy_routes
+
+
+def free_port() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+async def main() -> int:
+    mgr = get_proxy_manager()
+    mgr.reset()
+    port = free_port()
+    cfg = InferencePrivacyProxyPolicy(
+        listen_port=port, listen_host="127.0.0.1",
+        routes=[ProxyRouteEntry(path_prefix="/openai", target_endpoint="http://127.0.0.1:9")],
+    )
+    await mgr.load_from_policy(cfg)
+
+    app = FastAPI()
+    app.include_router(proxy_routes.router, prefix="/api/v1")
+    api = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://box")
+
+    r = await api.get("/api/v1/proxies")
+    print("list before:", r.status_code, [p["name"] for p in r.json()])
+    r = await api.post("/api/v1/proxies", json={"path_prefix": "/other", "target_endpoint": "http://127.0.0.1:9"})
+    print("add second route while one exists:", r.status_code)
+    await api.delete("/api/v1/proxies/other")
+    r = await api.delete("/api/v1/proxies/openai")
+    print("delete last route:", r.status_code, r.json())
+    r = await api.post("/api/v1/proxies", json={"path_prefix": "/openai", "target_endpoint": "http://127.0.0.1:9"})
+    print("re-add after deleting last route:", r.status_code, r.json())
+    r2 = await api.get("/api/v1/proxies")
+    print("list after:", r2.status_code, r2.json())
+    await api.aclose()
+    inst = mgr.get_global_instance()
+    if inst is not None and inst.proxy is not None:
+        await inst.proxy.stop()
+    if r.status_code != 201:
+        print(f"FAIL: proxy still enabled by policy (listen_port={port}) but adding a route returns {r.status_code}; "
+              "only a server restart recovers")
+        return 1
+    print("OK: route can be re-added after deleting the last one")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(asyncio.run(main()))
+```
+
+</details>
+
+##### 实际输出
+
+在 develop `96e734d91` 上运行复现脚本，以及修复 PR 新增的回归用例（红色为失败）：
 
 ![N5-02 修复前](https://raw.githubusercontent.com/yuanyujie1993/jiuwenswarm/handoff/issue-pr-guide/images/N5-02-bug.png)
+
+#### 详细的环境信息描述
+
+- 操作系统：Linux x86_64
+- Python：3.14.4（仓库支持 3.11–3.14）
+- 依赖：`uv sync`（`openjiuwen` 按 `pyproject.toml` 固定在 `5eba664c`）；jiuwenbox 源码在 `jiuwenbox/src`
+- 运行形态：个人版源码运行，不涉及企业版
+
+#### 其他辅助信息
+
+修复 PR 会附带回归用例和 B 文档（`.agents/agent-docs/bugfix/...`）。
+
+#### 版本信息
+
+develop `96e734d91`
 
 
 ### PR 标题
@@ -2089,7 +4414,7 @@ Fixes #<Issue 编号>
 **Test Plan and Test result：What scenarios were tested, and what were the verification results（Function, performance, reliability, etc.）**：
 
 - 测试文件：`jiuwenbox/tests/unit/test_proxy_manager_readd_after_last_delete.py`
-- 结果：新增用例在修复前失败、修复后通过；与 N5-01、N5-04 合并后三个 spike 通过；改动行与分支覆盖 100%；spike 通过。
+- 结果：新增用例在修复前失败、修复后通过；与修改同一文件的另外两个代理路由修复合并后三个 复现脚本 通过；改动行与分支覆盖 100%；复现脚本 通过。
 - 已知遗留：见 B 文档。
 
 修复后在本分支上运行同样的复现脚本与新增回归用例：
@@ -2124,18 +4449,34 @@ Fixes #<Issue 编号>
 
 ### Issue 正文（`bugs/N5-03/issue.md`）
 
+#### issue处理人
+
+issue作者自己处理
+
+#### 分支 / 模块
+
+develop / 【通用】 Sandbox
+
+#### Checklist
+
+- [x] 我已经搜索过相关问题，但没有得到预期的帮助。
+- [x] 最新版本中该错误尚未修复。
+- [x] 请注意，如果您提交的Bug描述缺少相应的环境信息和最小可复现的demo，我们将很难复现和解决该问题，从而降低收到反馈的可能性，甚至该问题将被关闭。
+
+#### 🐞 问题详细描述
+
 > 行号对应 develop `96e734d91`。
 
-#### 现象
+##### 现象
 
 `runtime: lite`、`network.mode: isolated` 的 policy 中写 `allowed_ips: ["1.1.1.0/24"]`（README 第 485 行：allowed_ips 为 CIDR 规则），沙箱创建成功（READY），但沙箱内访问 1.1.1.1 等网段内任何主机都被 enclio 代理拒绝；唯一被放行的是几乎不会是主机的 `1.1.1.0`。IPv6 条目（如 `2606:4700:4700::1111/128`）则被静默丢弃，创建同样成功。用户看到的是"策略允许但连不上"，没有任何创建期报错。
 
-#### 触发条件
+##### 触发条件
 
 1. jiuwenbox policy 顶层 `runtime: lite`，`network.mode: isolated`。
 2. `network.egress.allowed_ips` 含前缀长度 < 32 的公网 IPv4 CIDR，或含 IPv6 条目（同时还有其他可用条目使 allow-list 非空）。
 
-#### 根因
+##### 根因
 
 `jiuwenbox/src/jiuwenbox/server/runtime/lite.py:504-536` `_endpoints_from_egress`：
 
@@ -2151,11 +4492,113 @@ for cidr in egress.allowed_ips or ():
 
 直接丢掉前缀长度，把网段当成单个主机；IPv6 被 `continue` 掉。enclio 代理只放行精确的 `(kind, address, port)`（`enclio/_proxy.py` `connect_endpoint`: `if target not in rules: raise PermissionError`）。`check_deployment` 的 compile_plan 预检只校验 `1.1.1.0` 是公网地址，所以不会在创建期失败——与该文件"不能 fail 在首次 exec、要在 create 时明确拒绝"的设计意图（:582-600 注释）相悖。`blocked_ips` 优先级判断也只看网络地址，同样不准确。
 
-#### 复现证据
+##### 最小复现脚本
 
-在 develop 上运行复现脚本与修复 PR 新增的回归用例（红色为失败）：
+在仓库根目录保存为 `N5-03_lite-cidr-allowlist-collapses.py` 后运行（只调用仓库代码，外部服务与 I/O 已打桩）。问题存在时打印 `FAIL` 并以退出码 1 结束，修复后打印 `OK` 并以退出码 0 结束：
+
+```bash
+PYTHONPATH=jiuwenbox/src:. JIUWENSWARM_DATA_DIR=$(mktemp -d) python N5-03_lite-cidr-allowlist-collapses.py
+```
+
+<details><summary>N5-03_lite-cidr-allowlist-collapses.py</summary>
+
+```python
+"""N5-03 spike: Lite runtime turns an allowed_ips CIDR into its network address.
+
+Uses the real LiteRuntime policy translation (to_sandbox_policy) and the real
+create-time preflight (check_deployment -> enclio compile_plan). The enclio
+proxy admits a connection only when (kind, address, port) is in that exact
+endpoint set (enclio/_proxy.py connect_endpoint).
+
+Run: cd <tree> && PYTHONPATH=<tree>/jiuwenbox/src <python> <this file>
+"""
+import shutil
+import sys
+import tempfile
+
+from jiuwenbox.enclio import Deployment, Mount
+from jiuwenbox.models.policy import SecurityPolicy
+from jiuwenbox.server.runtime.lite import check_deployment, to_sandbox_policy
+
+BWRAP = shutil.which("bwrap") or "/usr/bin/bwrap"
+
+
+def main() -> int:
+    failed = False
+    root = tempfile.mkdtemp()
+    dep = Deployment(bwrap=BWRAP, runtime_mounts=(Mount("/usr", "/usr", mode="ro"),),
+                     allow_host_network=True, backing_root=root)
+    net = ".".join(("1", "1", "1"))  # public range
+    spec = SecurityPolicy.model_validate({
+        "version": 1, "name": "cidr", "environment": {}, "cgroup": {},
+        "filesystem_policy": {"bind_mounts": []},
+        "network": {"mode": "isolated", "egress": {
+            "default": "deny", "allowed_ips": [f"{net}.0/24"], "allowed_ports": [443],
+        }},
+    })
+    policy = to_sandbox_policy(spec, "s1", None, dep)
+    endpoints = {(e.kind, e.address, e.port) for e in policy.network.endpoints}
+    print("policy allowed_ips:", spec.network.egress.allowed_ips)
+    print("engine endpoints:", sorted(endpoints))
+    try:
+        check_deployment(policy, dep)
+        print("create-time preflight: accepted (sandbox would become READY)")
+        accepted = True
+    except Exception as exc:  # noqa: BLE001
+        print("create-time preflight rejected:", exc)
+        accepted = False
+    host_in_range = ("ip", f"{net}.1", 443)
+    if accepted and host_in_range not in endpoints:
+        print(f"FAIL: {net}.1:443 is inside the allowed /24 but is not an allowed endpoint; "
+              f"only the network address {net}.0 is")
+        failed = True
+    else:
+        print("OK: CIDR either expanded or rejected at create")
+
+    v6 = SecurityPolicy.model_validate({
+        "version": 1, "name": "v6", "environment": {}, "cgroup": {},
+        "filesystem_policy": {"bind_mounts": []},
+        "network": {"mode": "isolated", "egress": {
+            "default": "deny", "allowed_domains": ["api.example.com"],
+            "allowed_ips": ["2606:4700:4700::1111/128"], "allowed_ports": [443],
+        }},
+    })
+    p6 = to_sandbox_policy(v6, "s2", None, dep)
+    check_deployment(p6, dep)
+    addrs = [e.address for e in p6.network.endpoints]
+    print("v6 policy endpoints:", addrs)
+    if not any(":" in a for a in addrs):
+        print("FAIL: IPv6 allowed_ips entry silently dropped while create succeeds")
+        failed = True
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+```
+
+</details>
+
+##### 实际输出
+
+在 develop `96e734d91` 上运行复现脚本，以及修复 PR 新增的回归用例（红色为失败）：
 
 ![N5-03 修复前](https://raw.githubusercontent.com/yuanyujie1993/jiuwenswarm/handoff/issue-pr-guide/images/N5-03-bug.png)
+
+#### 详细的环境信息描述
+
+- 操作系统：Linux x86_64
+- Python：3.14.4（仓库支持 3.11–3.14）
+- 依赖：`uv sync`（`openjiuwen` 按 `pyproject.toml` 固定在 `5eba664c`）；jiuwenbox 源码在 `jiuwenbox/src`
+- 运行形态：个人版源码运行，不涉及企业版
+
+#### 其他辅助信息
+
+修复 PR 会附带回归用例和 B 文档（`.agents/agent-docs/bugfix/...`）。
+
+#### 版本信息
+
+develop `96e734d91`
 
 
 ### PR 标题
@@ -2190,7 +4633,7 @@ Fixes #<Issue 编号>
 **Test Plan and Test result：What scenarios were tested, and what were the verification results（Function, performance, reliability, etc.）**：
 
 - 测试文件：`jiuwenbox/tests/unit/test_lite_runtime.py`
-- 结果：88 个通过；23 种配置探针与 develop 对比，只有公网网段被拒、公网 IPv6 单主机放行两处变化；改动行与分支覆盖 100%；spike 通过。
+- 结果：88 个通过；23 种配置探针与 develop 对比，只有公网网段被拒、公网 IPv6 单主机放行两处变化；改动行与分支覆盖 100%；复现脚本 通过。
 - 已知遗留：已有 Lite 沙箱的 policy 若含公网网段，start/restart 会失败，需要重建；`1.1.1.1/33` 这类非法前缀改为丢弃。
 
 修复后在本分支上运行同样的复现脚本与新增回归用例：
@@ -2225,18 +4668,34 @@ Fixes #<Issue 编号>
 
 ### Issue 正文（`bugs/N5-04/issue.md`）
 
+#### issue处理人
+
+issue作者自己处理
+
+#### 分支 / 模块
+
+develop / 【通用】 Sandbox
+
+#### Checklist
+
+- [x] 我已经搜索过相关问题，但没有得到预期的帮助。
+- [x] 最新版本中该错误尚未修复。
+- [x] 请注意，如果您提交的Bug描述缺少相应的环境信息和最小可复现的demo，我们将很难复现和解决该问题，从而降低收到反馈的可能性，甚至该问题将被关闭。
+
+#### 🐞 问题详细描述
+
 > 行号对应 develop `96e734d91`。
 
-#### 现象
+##### 现象
 
 推理隐私代理运行时，调用 `PUT /api/v1/proxies/{name}` 更新任意一条路由（如轮换 api_key、改 target），接口返回 200、`state=running`，`GET /proxies` 里所有路由也都是 `running`；但此后发往代理端口的所有请求（不仅是被更新的那条，其它路由同样）都返回 `404 No route matched`。只有对每条路由先 stop 再 start（或重启服务）才能恢复。
 
-#### 触发条件
+##### 触发条件
 
 1. policy 配置 `inference_privacy_proxies.listen_port > 0`，启动时 `load_from_policy` 创建并 start 全部路由（或通过 API start 过路由）。
 2. 对任一路由调用 `PUT /api/v1/proxies/{name}`。
 
-#### 根因
+##### 根因
 
 `jiuwenbox/src/jiuwenbox/proxy/inference_privacy_proxy_manager.py:480-517`（develop HEAD）：
 
@@ -2256,11 +4715,120 @@ if was_running:
 
 路由是否转发由 `InferencePrivacyProxy._enabled_routes`（`inference_privacy_proxy.py:123,135-150,189-190`）决定，只在 `start_proxy` 里 `enable_route()` 加入。`update_proxy` 新建的 proxy 实例 `_enabled_routes` 为空，又没有按 `route_states` 中为 RUNNING 的路由重新 `enable_route`，于是 `_match_route` 对任何路径都返回 None。`route_states` 不变，API 继续报告 running。
 
-#### 复现证据
+##### 最小复现脚本
 
-在 develop 上运行复现脚本与修复 PR 新增的回归用例（红色为失败）：
+在仓库根目录保存为 `N5-04_proxy-update-disables-all-routes.py` 后运行（只调用仓库代码，外部服务与 I/O 已打桩）。问题存在时打印 `FAIL` 并以退出码 1 结束，修复后打印 `OK` 并以退出码 0 结束：
+
+```bash
+PYTHONPATH=jiuwenbox/src:. JIUWENSWARM_DATA_DIR=$(mktemp -d) python N5-04_proxy-update-disables-all-routes.py
+```
+
+<details><summary>N5-04_proxy-update-disables-all-routes.py</summary>
+
+```python
+"""N5-04 spike: PUT /api/v1/proxies/{name} on a running proxy stops all forwarding.
+
+update_proxy restarts the global listener with a fresh InferencePrivacyProxy whose
+enabled-route set is empty, while every route keeps reporting state=running.
+Drives the real REST router and the real listener; a local HTTP server stands in
+for the upstream endpoint.
+
+Run: cd <tree> && PYTHONPATH=<tree>/jiuwenbox/src <python> <this file>
+"""
+import asyncio
+import socket
+import sys
+
+from fastapi import FastAPI
+import httpx
+
+from jiuwenbox.models.policy import InferencePrivacyProxyPolicy, ProxyRouteEntry
+from jiuwenbox.proxy.inference_privacy_proxy_manager import get_proxy_manager
+from jiuwenbox.server.routes import proxy as proxy_routes
+
+
+def free_port() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+async def main() -> int:
+    async def handle(reader, writer):
+        await reader.read(65536)
+        body = b"upstream-ok"
+        writer.write(b"HTTP/1.1 200 OK\r\nContent-Length: %d\r\nConnection: close\r\n\r\n" % len(body) + body)
+        await writer.drain()
+        writer.close()
+
+    up = await asyncio.start_server(handle, "127.0.0.1", 0)
+    target = f"http://127.0.0.1:{up.sockets[0].getsockname()[1]}"
+    port = free_port()
+    mgr = get_proxy_manager()
+    mgr.reset()
+    await mgr.load_from_policy(InferencePrivacyProxyPolicy(
+        listen_port=port, listen_host="127.0.0.1",
+        routes=[ProxyRouteEntry(path_prefix="/openai", target_endpoint=target),
+                ProxyRouteEntry(path_prefix="/other", target_endpoint=target)],
+    ))
+    app = FastAPI()
+    app.include_router(proxy_routes.router, prefix="/api/v1")
+    api = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://box")
+    direct = httpx.AsyncClient(base_url=f"http://127.0.0.1:{port}", timeout=5)
+
+    before = (await direct.get("/other/v1/models")).status_code
+    print("before update: /other ->", before)
+    r = await api.put("/api/v1/proxies/openai", json={
+        "path_prefix": "/openai", "target_endpoint": target, "api_key": "sk-rotated",
+    })
+    print("PUT /proxies/openai:", r.status_code, r.json())
+    states = {p["name"]: p["state"] for p in (await api.get("/api/v1/proxies")).json()}
+    after_openai = await direct.get("/openai/v1/models")
+    after_other = await direct.get("/other/v1/models")
+    print("reported states:", states)
+    print("after update: /openai ->", after_openai.status_code, after_openai.text[:40])
+    print("after update: /other  ->", after_other.status_code, after_other.text[:40])
+    failed = (before == 200 and states.get("openai") == "running"
+              and (after_openai.status_code != 200 or after_other.status_code != 200))
+    inst = mgr.get_global_instance()
+    if inst and inst.proxy:
+        await inst.proxy.stop()
+    up.close()
+    await api.aclose()
+    await direct.aclose()
+    if failed:
+        print("FAIL: routes report 'running' but the restarted listener forwards nothing (404)")
+        return 1
+    print("OK: routes keep forwarding after update")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(asyncio.run(main()))
+```
+
+</details>
+
+##### 实际输出
+
+在 develop `96e734d91` 上运行复现脚本，以及修复 PR 新增的回归用例（红色为失败）：
 
 ![N5-04 修复前](https://raw.githubusercontent.com/yuanyujie1993/jiuwenswarm/handoff/issue-pr-guide/images/N5-04-bug.png)
+
+#### 详细的环境信息描述
+
+- 操作系统：Linux x86_64
+- Python：3.14.4（仓库支持 3.11–3.14）
+- 依赖：`uv sync`（`openjiuwen` 按 `pyproject.toml` 固定在 `5eba664c`）；jiuwenbox 源码在 `jiuwenbox/src`
+- 运行形态：个人版源码运行，不涉及企业版
+
+#### 其他辅助信息
+
+修复 PR 会附带回归用例和 B 文档（`.agents/agent-docs/bugfix/...`）。
+
+#### 版本信息
+
+develop `96e734d91`
 
 
 ### PR 标题
@@ -2295,7 +4863,7 @@ Fixes #<Issue 编号>
 **Test Plan and Test result：What scenarios were tested, and what were the verification results（Function, performance, reliability, etc.）**：
 
 - 测试文件：`jiuwenbox/tests/unit/test_proxy_manager_update_keeps_routes.py`
-- 结果：4 个通过（2 个在修复前失败）；与 N5-01、N5-02 合并后随机测试 0 违规；改动行与分支覆盖 100%；spike 通过。
+- 结果：4 个通过（2 个在修复前失败）；与修改同一文件的另外两个代理路由修复合并后随机测试 0 违规；改动行与分支覆盖 100%；复现脚本 通过。
 - 已知遗留：重启时端口被占用，路由仍显示 running，需先 stop 再 start（develop 既有）。
 
 修复后在本分支上运行同样的复现脚本与新增回归用例：

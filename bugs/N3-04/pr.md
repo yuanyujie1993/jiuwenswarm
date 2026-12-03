@@ -21,7 +21,7 @@ Fixes #<Issue 编号>
 **Test Plan and Test result：What scenarios were tested, and what were the verification results（Function, performance, reliability, etc.）**：
 
 - 测试文件：`tests/unit_tests/symphony/test_experience_flow.py`
-- 结果：symphony 与 i18n 测试 501 通过；中文卡片与 develop 逐字节一致；zh/en 各新增 17 个词条；改动行与分支覆盖 100%；spike 通过。
+- 结果：symphony 与 i18n 测试 501 通过；中文卡片与 develop 逐字节一致；zh/en 各新增 17 个词条；改动行与分支覆盖 100%；复现脚本 通过。
 - 已知遗留：预览中的 `risk` 字段前端不渲染且随确认记录持久化，未改。
 
 修复后在本分支上运行同样的复现脚本与新增回归用例：
